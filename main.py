@@ -2,7 +2,7 @@
 # Importimi i pandas per leximin dhe manipulimin e dataset-it
 import pandas as pd
 
-# Importimi i numpy per operacione numerike
+# Importimi i numpy per operacione numerike dhe pozicionimin e grafikave
 import numpy as np
 
 # Importimi i matplotlib per krijimin e grafikave
@@ -14,18 +14,23 @@ import seaborn as sns
 # Importimi i train_test_split per ndarjen e dataset-it ne Train dhe Test
 from sklearn.model_selection import train_test_split
 
-# Importimi i KBinsDiscretizer per ndarjen e vlerave numerike ne intervale
-from sklearn.preprocessing import KBinsDiscretizer
-
-# Importimi i metrikave per vleresimin e algoritmit OneR
+# Importimi i metrikave per krahasimin e algoritmeve
 from sklearn.metrics import (
-    accuracy_score,          # Matja e saktesise se modelit
-    classification_report,   # Precision, Recall dhe F1-score
-    confusion_matrix         # Matrica e konfuzionit
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
 )
 
 # Importimi i funksionit KNN nga folderi models
 from models.knn import run_knn
+
+# Importimi i funksionit OneR nga folderi models
+from models.oner import train_one_r
+
+# Importimi i funksionit Naive Bayes nga folderi models
+from models.naive_bayes import train_naive_bayes
 
 
 # ==========================================
@@ -134,7 +139,7 @@ plt.show()
 # 5. NDARJA E TE DHENAVE TRAIN / TEST
 # ==========================================
 
-# Percaktimi i X si karakteristika hyrëse te dataset-it
+# Percaktimi i X si karakteristika hyrese te dataset-it
 # ID dhe Diagnosis nuk perfshihen si karakteristika
 X = data.drop(columns=["ID", "Diagnosis"])
 
@@ -142,7 +147,7 @@ X = data.drop(columns=["ID", "Diagnosis"])
 y = data["Diagnosis"]
 
 # Ndarja e dataset-it ne 80% Train dhe 20% Test
-# random_state=42 siguron qe ndarja te jete e njejte ne ekzekutime
+# random_state=42 siguron ndarje te njejte ne ekzekutime
 # stratify=y ruan perqindjen e klasave B dhe M ne te dy grupet
 X_train, X_test, y_train, y_test = train_test_split(
     X,
@@ -163,7 +168,6 @@ print("Test:", X_test.shape)
 # ==========================================
 
 # Ekzekutimi i algoritmit KNN nga skedari models/knn.py
-# I dergojme te dhenat Train dhe Test si parametra
 # Funksioni kthen modelin e trajnuar dhe parashikimet
 knn_model, knn_predictions = run_knn(
     X_train,
@@ -177,140 +181,349 @@ knn_model, knn_predictions = run_knn(
 # 7. ALGORITMI ONER
 # ==========================================
 
-# Shfaqja e titullit per algoritmin OneR
-print("\n--- ALGORITMI ONER ---")
-
-# Variablat ku do te ruhen karakteristika dhe rregullat me te mira
-best_feature = None
-best_discretizer = None
-best_rules = None
-
-# Fillimisht saktesia me e mire vendoset ne -1
-best_train_accuracy = -1
-
-# Testimi i seciles karakteristike te dataset-it
-for feature in X_train.columns:
-
-    # Krijimi i ndarjes ne 5 intervale sipas kuantileve
-    # strategy="quantile" krijon intervale bazuar ne shperndarjen e vlerave
-    discretizer = KBinsDiscretizer(
-        n_bins=5,
-        encode="ordinal",
-        strategy="quantile"
-    )
-
-    # Trajnimi i discretizer vetem me te dhenat Train
-    # fit_transform i ndan vlerat ne intervale numerike
-    train_bins = discretizer.fit_transform(
-        X_train[[feature]]
-    ).astype(int).ravel()
-
-    # Krijimi i fjalorit ku do te ruhen rregullat e OneR
-    rules = {}
-
-    # Kalimi neper secilin interval qe ekziston ne Train
-    for bin_value in np.unique(train_bins):
-
-        # Marrja e diagnozave qe i perkasin intervalit aktual
-        labels = y_train.iloc[
-            np.where(train_bins == bin_value)[0]
-        ]
-
-        # Gjetja e diagnozes qe paraqitet me shpesh ne interval
-        # Kjo diagnoze behet rregulli per ate interval
-        rules[bin_value] = labels.mode()[0]
-
-    # Krijimi i parashikimeve per te dhenat Train
-    # Secilit interval i caktohet diagnoza sipas rregullit te krijuar
-    train_predictions = [
-        rules[bin_value] for bin_value in train_bins
-    ]
-
-    # Llogaritja e saktesise se karakteristikes aktuale ne Train
-    train_accuracy = accuracy_score(
-        y_train,
-        train_predictions
-    )
-
-    # Kontrollimi nese kjo karakteristike ka saktesi me te larte
-    if train_accuracy > best_train_accuracy:
-
-        # Ruajtja e saktesise me te mire
-        best_train_accuracy = train_accuracy
-
-        # Ruajtja e emrit te karakteristikes me te mire
-        best_feature = feature
-
-        # Ruajtja e discretizer te trajnuar
-        best_discretizer = discretizer
-
-        # Ruajtja e rregullave te krijuara
-        best_rules = rules
+# Ekzekutimi i algoritmit OneR nga skedari models/oner.py
+# Funksioni kthen modelin, karakteristiken me te mire dhe parashikimet
+oner_model, best_feature, oner_predictions = train_one_r(
+    X_train,
+    X_test,
+    y_train,
+    y_test
+)
 
 
 # ==========================================
-# 8. TESTIMI I ALGORITMIT ONER
+# 8. ALGORITMI NAIVE BAYES
 # ==========================================
 
-# Transformimi i karakteristikes me te mire ne intervale per Test
-# Perdoret discretizer i trajnuar me te dhenat Train
-test_bins = best_discretizer.transform(
-    X_test[[best_feature]]
-).astype(int).ravel()
+# Ekzekutimi i algoritmit Naive Bayes nga skedari models/naive_bayes.py
+# Funksioni kthen modelin e trajnuar dhe parashikimet
+nb_model, nb_predictions = train_naive_bayes(
+    X_train,
+    X_test,
+    y_train,
+    y_test
+)
 
-# Gjetja e diagnozes qe paraqitet me shpesh ne te dhenat Train
-# Perdoret si parashikim rezervë per intervale pa rregull
-default_class = y_train.mode()[0]
 
-# Parashikimi i diagnozave per secilin interval te Test
-# Nese intervali nuk gjendet ne rregulla, perdoret default_class
-oner_predictions = [
-    best_rules.get(bin_value, default_class)
-    for bin_value in test_bins
+# ==========================================
+# 9. KRAHASIMI I ACCURACY
+# ==========================================
+
+# Llogaritja e saktesise per secilin algoritëm
+knn_accuracy = accuracy_score(y_test, knn_predictions)
+oner_accuracy = accuracy_score(y_test, oner_predictions)
+nb_accuracy = accuracy_score(y_test, nb_predictions)
+
+# Emrat e algoritmeve
+algorithms = ["KNN", "OneR", "Naive Bayes"]
+
+# Rezultatet e saktesise ne perqindje
+accuracies = [
+    knn_accuracy * 100,
+    oner_accuracy * 100,
+    nb_accuracy * 100
 ]
 
+# Krijimi i grafikut te krahasimit
+plt.figure(figsize=(9, 5))
+bars = plt.bar(algorithms, accuracies)
+
+# Vendosja e titullit dhe emrave te boshteve
+plt.title("Krahasimi i Accuracy per tre algoritmet")
+plt.xlabel("Algoritmet")
+plt.ylabel("Accuracy (%)")
+plt.ylim(0, 100)
+
+# Shfaqja e perqindjes mbi secilen shtylle
+for bar in bars:
+    height = bar.get_height()
+
+    plt.text(
+        bar.get_x() + bar.get_width() / 2,
+        height + 1,
+        f"{height:.2f}%",
+        ha="center"
+    )
+
+plt.tight_layout()
+plt.show()
+
 
 # ==========================================
-# 9. REZULTATET E ONER
+# 10. CONFUSION MATRIX PER KNN
 # ==========================================
 
-# Shfaqja e karakteristikes qe OneR e ka zgjedhur si me te mire
-print("\nKarakteristika e zgjedhur:", best_feature)
-
-# Shfaqja e saktesise se karakteristikes ne te dhenat Train
-print("Accuracy ne Train:", best_train_accuracy)
-
-# Shfaqja e rregullave te krijuara nga OneR
-print("\nRregullat OneR:")
-for bin_value, diagnosis in best_rules.items():
-    print(f"Bin {bin_value} -> {diagnosis}")
-
-# Shfaqja e rezultateve te testimit
-print("\n--- REZULTATET ONER ---")
-
-# Llogaritja e saktesise ne te dhenat Test
-print(
-    "Accuracy:",
-    accuracy_score(y_test, oner_predictions)
+# Llogaritja e matrices se konfuzionit per KNN
+knn_cm = confusion_matrix(
+    y_test,
+    knn_predictions,
+    labels=["B", "M"]
 )
 
-# Shfaqja e Precision, Recall dhe F1-score per klasat B dhe M
-print("\nClassification Report:")
-print(
-    classification_report(
-        y_test,
-        oner_predictions,
-        labels=["B", "M"]
+# Krijimi i grafikut te matrices se konfuzionit
+plt.figure(figsize=(7, 5))
+
+sns.heatmap(
+    knn_cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Beninj (B)", "Malinj (M)"],
+    yticklabels=["Beninj (B)", "Malinj (M)"]
+)
+
+# Vendosja e titullit dhe emrave te boshteve
+plt.title("Confusion Matrix - KNN")
+plt.xlabel("Diagnoza e parashikuar")
+plt.ylabel("Diagnoza reale")
+
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 11. CONFUSION MATRIX PER ONER
+# ==========================================
+
+# Llogaritja e matrices se konfuzionit per OneR
+oner_cm = confusion_matrix(
+    y_test,
+    oner_predictions,
+    labels=["B", "M"]
+)
+
+# Krijimi i grafikut te matrices se konfuzionit
+plt.figure(figsize=(7, 5))
+
+sns.heatmap(
+    oner_cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Beninj (B)", "Malinj (M)"],
+    yticklabels=["Beninj (B)", "Malinj (M)"]
+)
+
+# Vendosja e titullit dhe emrave te boshteve
+plt.title("Confusion Matrix - OneR")
+plt.xlabel("Diagnoza e parashikuar")
+plt.ylabel("Diagnoza reale")
+
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 12. CONFUSION MATRIX PER NAIVE BAYES
+# ==========================================
+
+# Llogaritja e matrices se konfuzionit per Naive Bayes
+nb_cm = confusion_matrix(
+    y_test,
+    nb_predictions,
+    labels=["B", "M"]
+)
+
+# Krijimi i grafikut te matrices se konfuzionit
+plt.figure(figsize=(7, 5))
+
+sns.heatmap(
+    nb_cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Beninj (B)", "Malinj (M)"],
+    yticklabels=["Beninj (B)", "Malinj (M)"]
+)
+
+# Vendosja e titullit dhe emrave te boshteve
+plt.title("Confusion Matrix - Naive Bayes")
+plt.xlabel("Diagnoza e parashikuar")
+plt.ylabel("Diagnoza reale")
+
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 13. KRAHASIMI I METRIKAVE
+# ==========================================
+
+# Llogaritja e Precision per klasen malinje (M)
+precision_values = [
+    precision_score(y_test, knn_predictions, pos_label="M", zero_division=0),
+    precision_score(y_test, oner_predictions, pos_label="M", zero_division=0),
+    precision_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+]
+
+# Llogaritja e Recall per klasen malinje (M)
+recall_values = [
+    recall_score(y_test, knn_predictions, pos_label="M", zero_division=0),
+    recall_score(y_test, oner_predictions, pos_label="M", zero_division=0),
+    recall_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+]
+
+# Llogaritja e F1-score per klasen malinje (M)
+f1_values = [
+    f1_score(y_test, knn_predictions, pos_label="M", zero_division=0),
+    f1_score(y_test, oner_predictions, pos_label="M", zero_division=0),
+    f1_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+]
+
+# Percaktimi i pozicioneve per shtyllat e grafikut
+x_positions = np.arange(len(algorithms))
+bar_width = 0.25
+
+# Krijimi i grafikut te krahasimit te metrikave
+plt.figure(figsize=(10, 6))
+
+bars_precision = plt.bar(
+    x_positions - bar_width,
+    precision_values,
+    bar_width,
+    label="Precision (M)"
+)
+
+bars_recall = plt.bar(
+    x_positions,
+    recall_values,
+    bar_width,
+    label="Recall (M)"
+)
+
+bars_f1 = plt.bar(
+    x_positions + bar_width,
+    f1_values,
+    bar_width,
+    label="F1-Score (M)"
+)
+
+# Vendosja e titullit dhe emrave te boshteve
+plt.title("Krahasimi i metrikave per klasen malinje")
+plt.xlabel("Algoritmet")
+plt.ylabel("Rezultati")
+plt.xticks(x_positions, algorithms)
+plt.ylim(0, 1.1)
+plt.legend()
+
+# Shfaqja e vlerave mbi shtyllat e Precision
+for bar in bars_precision:
+    height = bar.get_height()
+    plt.text(
+        bar.get_x() + bar.get_width() / 2,
+        height + 0.01,
+        f"{height:.2f}",
+        ha="center",
+        fontsize=8
     )
+
+# Shfaqja e vlerave mbi shtyllat e Recall
+for bar in bars_recall:
+    height = bar.get_height()
+    plt.text(
+        bar.get_x() + bar.get_width() / 2,
+        height + 0.01,
+        f"{height:.2f}",
+        ha="center",
+        fontsize=8
+    )
+
+# Shfaqja e vlerave mbi shtyllat e F1-score
+for bar in bars_f1:
+    height = bar.get_height()
+    plt.text(
+        bar.get_x() + bar.get_width() / 2,
+        height + 0.01,
+        f"{height:.2f}",
+        ha="center",
+        fontsize=8
+    )
+
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 14. VIZUALIZIMI I RREGULLAVE ONER
+# ==========================================
+
+# Marrja e intervaleve te karakteristikes me te mire
+# duke perdorur discretizer-in e trajnuar nga OneR
+best_train_bins = oner_model["discretizer"].transform(
+    X_train[[best_feature]]
+).astype(int).ravel()
+
+# Numerimi i mostrave Train ne secilin interval
+bin_counts = pd.Series(
+    best_train_bins
+).value_counts().sort_index()
+
+# Krijimi i emrave per secilin interval
+rule_labels = [
+    f"Bin {bin_value} -> {oner_model['rules'][bin_value]}"
+    for bin_value in bin_counts.index
+]
+
+# Krijimi i grafikut te rregullave OneR
+plt.figure(figsize=(9, 5))
+
+bars = plt.bar(
+    rule_labels,
+    bin_counts.values
 )
 
-# Shfaqja e matrices se konfuzionit
-# Rreshtat dhe kolonat jane ne renditjen B pastaj M
-print("\nConfusion Matrix:")
-print(
-    confusion_matrix(
-        y_test,
-        oner_predictions,
-        labels=["B", "M"]
+# Vendosja e titullit dhe emrave te boshteve
+plt.title(f"Rregullat OneR - Karakteristika: {best_feature}")
+plt.xlabel("Intervalet dhe diagnozat e parashikuara")
+plt.ylabel("Numri i mostrave ne Train")
+
+# Rrotullimi i emrave per lexueshmeri
+plt.xticks(rotation=30, ha="right")
+
+# Shfaqja e numrit te mostrave mbi secilen shtylle
+for bar in bars:
+    height = bar.get_height()
+
+    plt.text(
+        bar.get_x() + bar.get_width() / 2,
+        height,
+        str(int(height)),
+        ha="center",
+        va="bottom"
     )
+
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 15. PERMBLEDHJA E REZULTATEVE
+# ==========================================
+
+# Krijimi i tabeles me rezultatet e tre algoritmeve
+results = pd.DataFrame({
+    "Algoritmi": algorithms,
+    "Accuracy (%)": [
+        knn_accuracy * 100,
+        oner_accuracy * 100,
+        nb_accuracy * 100
+    ],
+    "Precision (M)": precision_values,
+    "Recall (M)": recall_values,
+    "F1-Score (M)": f1_values
+})
+
+# Renditja e rezultateve sipas Accuracy nga me i larti
+results = results.sort_values(
+    by="Accuracy (%)",
+    ascending=False
 )
+
+# Shfaqja e tabeles perfundimtare
+print("\n========== KRAHASIMI PERFUNDIMTAR ==========")
+print(results.to_string(index=False))
+
+# Identifikimi i algoritmit me Accuracy me te larte
+best_algorithm = results.iloc[0]["Algoritmi"]
+
+print("\nAlgoritmi me Accuracy me te larte:", best_algorithm)
