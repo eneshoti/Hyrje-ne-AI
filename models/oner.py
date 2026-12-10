@@ -1,9 +1,9 @@
 """
 OneR – klasifikues me nje karakteristike.
 
-Karakteristika me e mire zgjidhet me F1-macro dhe validim te kryqezuar 5-fold
-vetem brenda grupit te trajnimit. Test set perdoret vetem ne fund,
-per vleresimin perfundimtar.
+Krahasohen dy kritere per zgjedhjen e karakteristikes: F1-macro dhe Recall(M).
+Te dyja perdorin validim te kryqezuar 5-fold vetem ne train set.
+Test set perdoret vetem per vleresimin perfundimtar.
 """
 
 import numpy as np
@@ -67,6 +67,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
 
     best_feature = None
     best_cv_f1_macro = -1.0
+    best_feature_cv_recall_m = 0.0
     best_recall_feature = None
     best_cv_recall_m = -1.0
 
@@ -136,6 +137,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         # Dy karakteristikat me te mira ruhen sipas dy kritereve.
         if mean_cv_f1_macro > best_cv_f1_macro:
             best_cv_f1_macro = mean_cv_f1_macro
+            best_feature_cv_recall_m = mean_cv_recall_m
             best_feature = feature
 
         if mean_cv_recall_m > best_cv_recall_m:
@@ -171,7 +173,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         "rules": final_rules,
         "default_class": default_class,
         "cv_f1_macro": best_cv_f1_macro,
-        "cv_recall_m": best_cv_recall_m,
+        "cv_recall_m": best_feature_cv_recall_m,
         "recall_selected_feature": best_recall_feature,
         "train_accuracy": train_accuracy,
         "n_bins": n_bins,
@@ -215,7 +217,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     recall_test_m = recall_score(
         y_test, recall_test_predictions, pos_label="M", zero_division=0
     )
-    macro_test_recall_m = recall_score(
+    f1_selected_test_recall_m = recall_score(
         y_test, test_predictions, pos_label="M", zero_division=0
     )
 
