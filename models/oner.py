@@ -225,7 +225,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     print("Karakteristika e zgjedhur:", best_feature)
     print(f"F1-macro mesatare CV: {best_cv_f1_macro * 100:.2f}%")
     print(f"Recall(M) mesatare CV per kete karakteristike: "
-          f"{macro_test_recall_m * 100:.2f}% ne Test")
+          f"{best_feature_cv_recall_m * 100:.2f}%")
     print(f"Accuracy ne Train (informuese): {train_accuracy * 100:.2f}%")
     print(f"Accuracy ne Test: {test_accuracy * 100:.2f}%")
 
@@ -233,7 +233,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     print(
         f"Zgjedhur me F1-macro: {best_feature} | "
         f"Accuracy Test: {test_accuracy * 100:.2f}% | "
-        f"Recall(M) Test: {macro_test_recall_m * 100:.2f}%"
+        f"Recall(M) Test: {f1_selected_test_recall_m * 100:.2f}%"
     )
     print(
         f"Zgjedhur me Recall(M): {best_recall_feature} | "
