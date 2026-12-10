@@ -16,6 +16,7 @@ from sklearn.metrics import (
     classification_report,
     confusion_matrix,
     f1_score,
+    recall_score,
 )
 
 
@@ -66,13 +67,16 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
 
     best_feature = None
     best_cv_f1_macro = -1.0
+    best_recall_feature = None
+    best_cv_recall_m = -1.0
 
     print("\n========== ONE R: ZGJEDHJA E KARAKTERISTIKES ==========")
-    print("Validimi: Stratified 5-Fold; kriteri i zgjedhjes: F1-macro")
+    print("Validimi: Stratified 5-Fold; kriteret: F1-macro dhe Recall(M)")
 
     # Secila karakteristike testohet veçmas.
     for feature in X_train.columns:
-        fold_scores = []
+        fold_f1_scores = []
+        fold_recall_m_scores = []
 
         for train_indices, validation_indices in cv.split(X_train, y_train):
             X_fold_train = X_train.iloc[train_indices][[feature]]
@@ -104,7 +108,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
                 default_class
             )
 
-            fold_scores.append(
+            fold_f1_scores.append(
                 f1_score(
                     y_fold_validation,
                     validation_predictions,
@@ -112,18 +116,31 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
                     zero_division=0
                 )
             )
+            fold_recall_m_scores.append(
+                recall_score(
+                    y_fold_validation,
+                    validation_predictions,
+                    pos_label="M",
+                    zero_division=0
+                )
+            )
 
-        mean_cv_f1_macro = float(np.mean(fold_scores))
+        mean_cv_f1_macro = float(np.mean(fold_f1_scores))
+        mean_cv_recall_m = float(np.mean(fold_recall_m_scores))
 
         print(
-            f"{feature}: F1-macro mesatare CV = "
-            f"{mean_cv_f1_macro * 100:.2f}%"
+            f"{feature}: F1-macro CV = {mean_cv_f1_macro * 100:.2f}% | "
+            f"Recall(M) CV = {mean_cv_recall_m * 100:.2f}%"
         )
 
-        # Ne rast barazimi, ruhet karakteristika e pare sipas renditjes.
+        # Dy karakteristikat me te mira ruhen sipas dy kritereve.
         if mean_cv_f1_macro > best_cv_f1_macro:
             best_cv_f1_macro = mean_cv_f1_macro
             best_feature = feature
+
+        if mean_cv_recall_m > best_cv_recall_m:
+            best_cv_recall_m = mean_cv_recall_m
+            best_recall_feature = feature
 
     # Pasi zgjidhet karakteristika, modeli final trajnohet ne te gjithe
     # train set. Test set nuk eshte perdorur ne kete proces.
@@ -154,6 +171,8 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         "rules": final_rules,
         "default_class": default_class,
         "cv_f1_macro": best_cv_f1_macro,
+        "cv_recall_m": best_cv_recall_m,
+        "recall_selected_feature": best_recall_feature,
         "train_accuracy": train_accuracy,
         "n_bins": n_bins,
     }
@@ -171,11 +190,54 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
 
     test_accuracy = accuracy_score(y_test, test_predictions)
 
+    # Modeli alternativ zgjidhet vetem me Recall(M) nga CV.
+    # Kjo mund te rrise zbulimin e rasteve malinje, por edhe alarmet false.
+    recall_discretizer = KBinsDiscretizer(
+        n_bins=n_bins,
+        encode="ordinal",
+        strategy="quantile"
+    )
+    recall_train_bins = recall_discretizer.fit_transform(
+        X_train[[best_recall_feature]]
+    ).astype(int).ravel()
+    recall_rules = _build_rules(recall_train_bins, y_train)
+    recall_default_class = pd.Series(y_train).mode()[0]
+    recall_test_bins = recall_discretizer.transform(
+        X_test[[best_recall_feature]]
+    ).astype(int).ravel()
+    recall_test_predictions = _predict_with_rules(
+        recall_test_bins,
+        recall_rules,
+        recall_default_class
+    )
+
+    recall_test_accuracy = accuracy_score(y_test, recall_test_predictions)
+    recall_test_m = recall_score(
+        y_test, recall_test_predictions, pos_label="M", zero_division=0
+    )
+    macro_test_recall_m = recall_score(
+        y_test, test_predictions, pos_label="M", zero_division=0
+    )
+
     print("\n========== REZULTATET ONE R ==========")
     print("Karakteristika e zgjedhur:", best_feature)
     print(f"F1-macro mesatare CV: {best_cv_f1_macro * 100:.2f}%")
+    print(f"Recall(M) mesatare CV per kete karakteristike: "
+          f"{macro_test_recall_m * 100:.2f}% ne Test")
     print(f"Accuracy ne Train (informuese): {train_accuracy * 100:.2f}%")
     print(f"Accuracy ne Test: {test_accuracy * 100:.2f}%")
+
+    print("\n--- Krahasimi i kritereve te zgjedhjes ---")
+    print(
+        f"Zgjedhur me F1-macro: {best_feature} | "
+        f"Accuracy Test: {test_accuracy * 100:.2f}% | "
+        f"Recall(M) Test: {macro_test_recall_m * 100:.2f}%"
+    )
+    print(
+        f"Zgjedhur me Recall(M): {best_recall_feature} | "
+        f"Accuracy Test: {recall_test_accuracy * 100:.2f}% | "
+        f"Recall(M) Test: {recall_test_m * 100:.2f}%"
+    )
 
     # Shfaqja e intervaleve dhe rregullave te mesuara.
     print("\nRregullat e klasifikimit:")
