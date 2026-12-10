@@ -1,7 +1,7 @@
 """
 OneR – klasifikues me nje karakteristike.
 
-Karakteristika me e mire zgjidhet me validim te kryqezuar 5-fold
+Karakteristika me e mire zgjidhet me F1-macro dhe validim te kryqezuar 5-fold
 vetem brenda grupit te trajnimit. Test set perdoret vetem ne fund,
 per vleresimin perfundimtar.
 """
@@ -15,6 +15,7 @@ from sklearn.metrics import (
     accuracy_score,
     classification_report,
     confusion_matrix,
+    f1_score,
 )
 
 
@@ -64,10 +65,10 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     )
 
     best_feature = None
-    best_cv_accuracy = -1.0
+    best_cv_f1_macro = -1.0
 
     print("\n========== ONE R: ZGJEDHJA E KARAKTERISTIKES ==========")
-    print("Validimi: Stratified 5-Fold ne te dhenat e trajnimit")
+    print("Validimi: Stratified 5-Fold; kriteri i zgjedhjes: F1-macro")
 
     # Secila karakteristike testohet veçmas.
     for feature in X_train.columns:
@@ -104,19 +105,24 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
             )
 
             fold_scores.append(
-                accuracy_score(y_fold_validation, validation_predictions)
+                f1_score(
+                    y_fold_validation,
+                    validation_predictions,
+                    average="macro",
+                    zero_division=0
+                )
             )
 
-        mean_cv_accuracy = float(np.mean(fold_scores))
+        mean_cv_f1_macro = float(np.mean(fold_scores))
 
         print(
-            f"{feature}: Accuracy mesatare CV = "
-            f"{mean_cv_accuracy * 100:.2f}%"
+            f"{feature}: F1-macro mesatare CV = "
+            f"{mean_cv_f1_macro * 100:.2f}%"
         )
 
         # Ne rast barazimi, ruhet karakteristika e pare sipas renditjes.
-        if mean_cv_accuracy > best_cv_accuracy:
-            best_cv_accuracy = mean_cv_accuracy
+        if mean_cv_f1_macro > best_cv_f1_macro:
+            best_cv_f1_macro = mean_cv_f1_macro
             best_feature = feature
 
     # Pasi zgjidhet karakteristika, modeli final trajnohet ne te gjithe
@@ -147,7 +153,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         "discretizer": final_discretizer,
         "rules": final_rules,
         "default_class": default_class,
-        "cv_accuracy": best_cv_accuracy,
+        "cv_f1_macro": best_cv_f1_macro,
         "train_accuracy": train_accuracy,
         "n_bins": n_bins,
     }
@@ -167,7 +173,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
 
     print("\n========== REZULTATET ONE R ==========")
     print("Karakteristika e zgjedhur:", best_feature)
-    print(f"Accuracy mesatare CV: {best_cv_accuracy * 100:.2f}%")
+    print(f"F1-macro mesatare CV: {best_cv_f1_macro * 100:.2f}%")
     print(f"Accuracy ne Train (informuese): {train_accuracy * 100:.2f}%")
     print(f"Accuracy ne Test: {test_accuracy * 100:.2f}%")
 
