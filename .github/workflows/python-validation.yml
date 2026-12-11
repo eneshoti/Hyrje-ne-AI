@@ -3,7 +3,10 @@ name: Python project validation
 on:
   push:
     branches:
-      - "improvements/**"
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,28 +14,71 @@ permissions:
 
 jobs:
   validate:
+    name: Validate on Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
     env:
       MPLBACKEND: Agg
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install dependencies
-        run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Compile Python files
-        run: python -m compileall -q main.py models utils
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile source and tests
+        run: python -m compileall -q main.py models utils tests
+      - name: Run automated tests
+        run: python -m pytest -q
       - name: Run complete experiment
         run: python main.py
-      - name: Upload generated results
+      - name: Verify generated reports
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          required = [
+              "experiment_metadata.json",
+              "metrics.csv",
+              "descriptive_statistics.csv",
+              "class_means.csv",
+              "class_descriptive_statistics.csv",
+              "oner_selection_comparison.csv",
+              "decision_tree_cv_results.csv",
+              "false_negative_malignant.csv",
+              "misclassified_samples.csv",
+              "common_error_patterns.csv",
+              "diagnosis_distribution.png",
+              "correlation_matrix.png",
+              "decision_tree.png",
+              "feature_importance.png",
+              "confusion_matrices/knn.png",
+              "confusion_matrices/oner.png",
+              "confusion_matrices/naive_bayes.png",
+              "confusion_matrices/decision_tree.png",
+              "confusion_matrices/random_forest.png",
+          ]
+          missing = [
+              name for name in required
+              if not (Path("results") / name).is_file()
+              or (Path("results") / name).stat().st_size == 0
+          ]
+          if missing:
+              raise SystemExit(f"Missing or empty result files: {missing}")
+          print(f"Verified {len(required)} generated result files.")
+          PY
+      - name: Upload experiment results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: breast-cancer-wisconsin-results
+          name: experiment-results-python-${{ matrix.python-version }}
           path: results/
           if-no-files-found: warn

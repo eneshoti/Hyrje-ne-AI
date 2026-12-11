@@ -106,5 +106,25 @@ Nëse aktivizimi i ambientit virtual bllokohet:
 
 Ekzekuto komandat nga folderi kryesor i projektit. Skedarët e gjeneruar ruhen në `results/`; çdo ekzekutim arkivohet veçmas në `results/history/`.
 
+## Testimi automatik dhe kontrolli i cilësisë
+
+Testet në `tests/` kontrollojnë integritetin e dataset-it, vlerat numerike, rregullat OneR (përfshirë intervalet e panjohura), llogaritjen e FP/FN dhe ruajtjen e raporteve.
+
+Për t'i ekzekutuar lokalisht:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pip install pytest
+python -m pytest -q
+```
+
+GitHub Actions ekzekuton testet dhe eksperimentin e plotë në Python 3.10, 3.11 dhe 3.12, si për commit-et në `main`, ashtu edhe për pull request-et drejt `main`. Në fund kontrollon që raportet dhe grafikët kryesorë janë krijuar.
+
+## Riprodhueshmëria dhe interpretimi
+
+Skedari `results/experiment_metadata.json` regjistron versionet e Python dhe bibliotekave, madhësinë e dataset-it, shpërndarjen e klasave, ndarjen Train/Test dhe seed-in e përdorur. Historiku i ekzekutimeve ruhet lokalisht në `results/history/`; ai përjashtohet nga commit-et e ardhshme për të shmangur rritjen e panevojshme të repository-t.
+
+Rezultatet e CV-së përdoren për përzgjedhjen e parametrave/karakteristikave në Train set, ndërsa Test set përdoret për vlerësimin përfundimtar. Meqë bëhet fjalë për një ndarje të vetme Train/Test dhe dataset relativisht të vogël, rezultatet nuk garantojnë të njëjtën performancë në të dhëna të reja. Për vlerësim më të avancuar mund të përdoret nested cross-validation ose përsëritje e ndarjeve.
+
 ## Citimi i dataset-it
 Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). *Breast Cancer Wisconsin (Diagnostic)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B

@@ -1,6 +1,8 @@
 """Eksperimentet kryesore per klasifikimin Breast Cancer Wisconsin."""
 
 from pathlib import Path
+import json
+import platform
 
 import matplotlib
 matplotlib.use("Agg")
@@ -8,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+import sklearn
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 
@@ -44,8 +47,22 @@ def load_dataset():
         raise ValueError(f"Struktura e dataset-it nuk eshte 569x32; u gjet {data.shape}.")
     if data.isnull().any().any():
         raise ValueError("Dataset-i permban vlera qe mungojne.")
-    if not set(data["Diagnosis"].unique()).issubset({"B", "M"}):
-        raise ValueError("Kolona Diagnosis permban etiketa te panjohura.")
+    if set(data["Diagnosis"].unique()) != {"B", "M"}:
+        raise ValueError("Dataset-i duhet te permbaje te dy klasat B dhe M.")
+    feature_columns = [column for column in COLUMNS if column not in {"ID", "Diagnosis"}]
+    try:
+        data[feature_columns] = data[feature_columns].apply(pd.to_numeric, errors="raise")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Te gjitha 30 karakteristikat duhet te jene numerike.") from exc
+    if not np.isfinite(data[feature_columns].to_numpy(dtype=float)).all():
+        raise ValueError("Karakteristikat permbajne NaN ose vlera infinite.")
+    expected_counts = {"B": 357, "M": 212}
+    actual_counts = data["Diagnosis"].value_counts().to_dict()
+    if actual_counts != expected_counts:
+        raise ValueError(
+            f"Shperndarja e klasave nuk perputhet me dataset-in origjinal: "
+            f"{actual_counts}; pritej {expected_counts}."
+        )
     if data["ID"].duplicated().any():
         raise ValueError("U gjeten ID te perseritura ne dataset.")
     return data
@@ -177,6 +194,32 @@ def main():
         X, y, test_size=0.2, random_state=RANDOM_STATE, stratify=y
     )
     print(f"\nTrain: {X_train.shape} | Test: {X_test.shape}")
+
+    metadata = {
+        "project": "Breast Cancer Wisconsin (Diagnostic)",
+        "dataset_source": "UCI Machine Learning Repository",
+        "dataset_doi": "10.24432/C5DW2B",
+        "samples": int(len(data)),
+        "features": int(X.shape[1]),
+        "class_distribution": {
+            str(label): int(count)
+            for label, count in data["Diagnosis"].value_counts().sort_index().items()
+        },
+        "train_samples": int(len(X_train)),
+        "test_samples": int(len(X_test)),
+        "test_size": 0.2,
+        "random_state": RANDOM_STATE,
+        "cross_validation": "StratifiedKFold, 5 folds, shuffle=True, random_state=42",
+        "python_version": platform.python_version(),
+        "numpy_version": np.__version__,
+        "pandas_version": pd.__version__,
+        "scikit_learn_version": sklearn.__version__,
+    }
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (RESULTS_DIR / "experiment_metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
     models, predictions = {}, {}
     models["KNN"], predictions["KNN"] = run_knn(X_train, X_test, y_train, y_test)

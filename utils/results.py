@@ -126,6 +126,7 @@ def save_results(
     for filename in [
         "metrics.csv", "misclassified_samples.csv",
         "false_negative_malignant.csv", "common_error_patterns.csv",
+        "decision_tree_cv_results.csv", "experiment_metadata.json",
     ]:
         source = output_dir / filename
         if source.exists():

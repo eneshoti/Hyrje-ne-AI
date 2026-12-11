@@ -1,4 +1,17 @@
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
 .vscode/
+.idea/
+*.egg-info/
+build/
+dist/
+.DS_Store
+Thumbs.db
+
+# Keep per-run archives locally; commit only curated current results.
+results/history/
