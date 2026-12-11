@@ -64,6 +64,9 @@ OneR krijon rregulla klasifikimi duke perdorur vetem nje karakteristike. Ne kete
 ### Gaussian Naive Bayes
 Gaussian Naive Bayes perdor teoremen e Bayes-it dhe modelon vlerat e seciles karakteristike si shperndarje Gaussian brenda seciles klase. Ai supozon pavaresi kushtore te karakteristikave duke pasur parasysh klasen. Ky supozim eshte i thjeshte dhe mund te mos permbushet plotesisht, sidomos kur disa matje jane te korreluara. Algoritmi perdoret si metode probabilistike krahasuese.
 
+### Decision Tree
+Decision Tree nderton nje peme vendimmarrjeje duke ndare te dhenat sipas karakteristikave qe ndihmojne ne dallimin e klasave. Ne kete implementim perdoret kriteri Gini dhe `max_depth=4`, qe kufizon thellesine e pemes dhe e ben me te lexueshme. Parametrat jane te percaktuar paraprakisht; ndryshe nga KNN dhe Random Forest, ky version nuk kryen kerkimin e hiperparametrave me Cross Validation. Prandaj rezultati duhet interpretuar si performance e konfigurimit te zgjedhur, jo si konfigurimi optimal i mundshem.
+
 ### Random Forest
 Random Forest eshte nje metode ansambël qe nderton shume peme vendimmarrjeje dhe kombinon parashikimet e tyre me votim shumice. Secila peme trajnohet ne mostra bootstrap dhe ne ndarjet e nyjeve shqyrton nje nen-bashkesi te rastesisishme te karakteristikave. Kjo e zvogelon varesine nga nje peme e vetme dhe ndihmon ne kontrollimin e overfitting. Ne kete projekt, hiperparametrat zgjidhen me Grid Search dhe Stratified 5-Fold Cross Validation vetem ne Train set, duke perdorur F1-macro. Test set ruhet per vleresimin perfundimtar. Gjithashtu raportohet rendesia e karakteristikave sipas modelit.
 
@@ -86,7 +89,17 @@ Hyrje-ne-AI/
 │   ├── knn.py
 │   ├── oner.py
 │   ├── naive_bayes.py
+│   ├── decision_tree.py
 │   └── random_forest.py
+├── utils/
+│   └── results.py
+├── results/
+│   ├── metrics.csv
+│   ├── confusion_matrices/
+│   ├── feature_importance.png
+│   ├── misclassified_samples.csv
+│   └── history/
+│       └── run_YYYY-MM-DD_HH-MM-SS/
 ├── main.py
 ├── requirements.txt
 └── README.md
@@ -116,6 +129,8 @@ Nese PowerShell bllokon aktivizimin e ambientit virtual, mund te perdoret:
 ```
 
 Sigurohuni qe skedari `dataset/wdbc.data` ekziston dhe qe komanda ekzekutohet nga folderi kryesor.
+
+Pas çdo ekzekutimi, rezultatet me te fundit perditesohen ne `results/`. Nje kopje e plote e secilit ekzekutim ruhet veçmas ne `results/history/`, me date dhe ore ne emer te folderit. Keshtu rezultatet e vjetra nuk mbishkruhen.
 
 ## 10. Citimi i dataset-it
 Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). *Breast Cancer Wisconsin (Diagnostic)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
