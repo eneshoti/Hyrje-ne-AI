@@ -32,6 +32,7 @@ from models.oner import train_one_r
 # Importimi i funksionit Naive Bayes nga folderi models
 from models.naive_bayes import train_naive_bayes
 from models.random_forest import train_random_forest
+from utils.results import save_results
 
 from models.decision_tree import (
     train_decision_tree,
@@ -639,4 +640,30 @@ print("Algoritmi me Macro F1 me te larte:", best_macro_f1_algorithm)
 print(
     "Algoritmi me Recall(M) me te larte:",
     best_malignant_recall_algorithm
+)
+
+
+# ==========================================
+# 18. RUAJTJA AUTOMATIKE E REZULTATEVE
+# ==========================================
+
+# ID-te merren nga indekset origjinale te mostrave ne Test set.
+test_ids = data.loc[X_test.index, "ID"]
+
+# Te gjitha parashikimet dergohen ne funksionin e ruajtjes.
+predictions_by_algorithm = {
+    "KNN": knn_predictions,
+    "OneR": oner_predictions,
+    "Naive Bayes": nb_predictions,
+    "Decision Tree": dt_predictions,
+    "Random Forest": rf_predictions
+}
+
+save_results(
+    results=results,
+    y_test=y_test,
+    predictions_by_algorithm=predictions_by_algorithm,
+    test_ids=test_ids,
+    random_forest_model=rf_model,
+    feature_names=X_train.columns
 )
