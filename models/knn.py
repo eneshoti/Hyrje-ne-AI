@@ -41,6 +41,8 @@ def run_knn(X_train, X_test, y_train, y_test):
         KNeighborsClassifier(n_neighbors=best_k)
     )
     knn_model.fit(X_train, y_train)
+    knn_model.best_k_ = int(best_k)
+    knn_model.cv_best_f1_macro_ = float(best_cv_score)
     y_pred = knn_model.predict(X_test)
 
     print("\n========== REZULTATET KNN NE TEST SET ==========")
