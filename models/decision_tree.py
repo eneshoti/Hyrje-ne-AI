@@ -41,6 +41,8 @@ def train_decision_tree(X_train, X_test, y_train, y_test):
     model = search.best_estimator_
     model.cv_best_f1_macro_ = float(search.best_score_)
     model.cv_best_params_ = dict(search.best_params_)
+    # Ruaj rezultatet e plota te kerkimit per transparence dhe raportim.
+    model.cv_results_ = search.cv_results_
 
     predictions = model.predict(X_test)
 
