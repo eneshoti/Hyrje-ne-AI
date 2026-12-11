@@ -29,7 +29,7 @@ Katër algoritmet e detyrueshme ruhen dhe ekzekutohen në çdo eksperiment:
 - Ndarja Train/Test bëhet para trajnimit.
 - Çdo optimizim dhe përzgjedhje hiperparametrash kryhet vetëm në Train set.
 - KNN, OneR, Naive Bayes, Decision Tree dhe Random Forest raportojnë F1-macro nga Stratified 5-Fold CV në Train set. Për KNN, Decision Tree dhe Random Forest zgjidhen konfigurime; Naive Bayes raporton një vlerësim CV pa tuning.
-- Për OneR, discretizer-i përshtatet brenda secilit fold. Krahasohen veçmas përzgjedhja sipas F1-macro dhe sipas Recall(M); rezultati kryesor në tabelë mbetet ai i zgjedhur me F1-macro.
+- Për OneR, discretizer-i përshtatet brenda secilit fold. Krahasohen veçmas përzgjedhja sipas F1-macro dhe sipas Recall(M); rezultati kryesor në tabelën e pesë algoritmeve mbetet ai i zgjedhur me F1-macro. Në rast barazimi të rezultatit CV, ruhet karakteristika e parë sipas rendit të kolonave. CSV-ja `oner_selection_comparison.csv` raporton veçmas mesataret dhe devijimet standarde të F1-macro, Recall(B) dhe Recall(M), si dhe Accuracy, Recall(M), FP dhe FN në Test.
 - Për Decision Tree krahasohen `gini` dhe `entropy`, thellësi të ndryshme, `min_samples_leaf` dhe `class_weight`.
 - StratifiedKFold ruan përafërsisht raportin e klasave në secilin fold.
 - Test set përdoret vetëm për vlerësimin përfundimtar.
@@ -53,7 +53,7 @@ Ekzekutimi krijon:
 - Boxplot për Radius_Mean, Area_Mean, Concave_Points_Mean dhe Perimeter_Worst sipas diagnozës.
 - Matricën e korrelacionit të 30 karakteristikave.
 - Krahasimin e Accuracy, Macro F1 dhe metrikave të klasës M.
-- Rregullat e OneR dhe pemën e Decision Tree.
+- Rregullat e OneR, krahasimin e dy kritereve të përzgjedhjes (me mesatare/devijim standard CV dhe gabimet FP/FN në Test) dhe pemën e Decision Tree.
 - Confusion Matrix për secilin algoritëm dhe rëndësinë e karakteristikave të Random Forest.
 
 ## Struktura kryesore
@@ -124,7 +124,7 @@ GitHub Actions ekzekuton testet dhe eksperimentin e plotë në Python 3.10, 3.11
 
 Skedari `results/experiment_metadata.json` regjistron versionet e Python dhe bibliotekave, madhësinë e dataset-it, shpërndarjen e klasave, ndarjen Train/Test dhe seed-in e përdorur. Historiku i ekzekutimeve ruhet lokalisht në `results/history/`; ai përjashtohet nga commit-et e ardhshme për të shmangur rritjen e panevojshme të repository-t.
 
-Rezultatet e CV-së përdoren për përzgjedhjen e parametrave/karakteristikave në Train set, ndërsa Test set përdoret për vlerësimin përfundimtar. Meqë bëhet fjalë për një ndarje të vetme Train/Test dhe dataset relativisht të vogël, rezultatet nuk garantojnë të njëjtën performancë në të dhëna të reja. Për vlerësim më të avancuar mund të përdoret nested cross-validation ose përsëritje e ndarjeve.
+Rezultatet e CV-së përdoren për përzgjedhjen e parametrave/karakteristikave në Train set, ndërsa Test set përdoret për vlerësimin përfundimtar. Për OneR, rezultati CV i karakteristikës së zgjedhur është rezultat përzgjedhjeje dhe mund të jetë optimist, sepse maksimumi zgjidhet mes 30 karakteristikave; nuk duhet interpretuar si vlerësim plotësisht i pavarur i përgjithësimit. Për vlerësim të paanshëm të procesit të përzgjedhjes nevojitet nested cross-validation. Meqë bëhet fjalë për një ndarje të vetme Train/Test dhe dataset relativisht të vogël, rezultatet nuk garantojnë të njëjtën performancë në të dhëna të reja. Për vlerësim më të avancuar mund të përdoret nested cross-validation ose përsëritje e ndarjeve.
 
 ## Citimi i dataset-it
 Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). *Breast Cancer Wisconsin (Diagnostic)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
