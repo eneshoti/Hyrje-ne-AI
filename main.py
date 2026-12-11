@@ -59,6 +59,9 @@ def analyze_dataset(data):
     data.groupby("Diagnosis")[features.columns].mean().T.to_csv(
         RESULTS_DIR / "class_means.csv", encoding="utf-8-sig"
     )
+    data.groupby("Diagnosis")[features.columns].agg(
+        ["mean", "median", "std"]
+    ).to_csv(RESULTS_DIR / "class_descriptive_statistics.csv", encoding="utf-8-sig")
 
     counts = data["Diagnosis"].value_counts().reindex(["B", "M"])
     fig, ax = plt.subplots(figsize=(7, 5))
@@ -73,6 +76,8 @@ def analyze_dataset(data):
     for feature, filename, title in [
         ("Radius_Mean", "radius_mean_by_diagnosis.png", "Radius Mean sipas diagnozes"),
         ("Area_Mean", "area_mean_by_diagnosis.png", "Area Mean sipas diagnozes"),
+        ("Concave_Points_Mean", "concave_points_mean_by_diagnosis.png", "Concave Points Mean sipas diagnozes"),
+        ("Perimeter_Worst", "perimeter_worst_by_diagnosis.png", "Perimeter Worst sipas diagnozes"),
     ]:
         fig, ax = plt.subplots(figsize=(7, 5))
         sns.boxplot(data=data, x="Diagnosis", y=feature, order=["B", "M"], ax=ax)
@@ -144,7 +149,14 @@ def plot_one_r_rules(model, feature, X_train):
     """Vizualizon numrin e mostrave dhe klasen e mesuar per cdo interval OneR."""
     bins = model["discretizer"].transform(X_train[[feature]]).astype(int).ravel()
     counts = pd.Series(bins).value_counts().sort_index()
-    labels = [f"Bin {i}: {model['rules'].get(int(i), 'N/A')}" for i in counts.index]
+    edges = model["discretizer"].bin_edges_[0]
+    labels = []
+    for bin_number in counts.index:
+        lower, upper = edges[int(bin_number)], edges[int(bin_number) + 1]
+        closing = "]" if int(bin_number) == len(edges) - 2 else ")"
+        predicted = model["rules"].get(int(bin_number), model["default_class"])
+        class_label = "Beninj (B)" if predicted == "B" else "Malinj (M)"
+        labels.append(f"[{lower:.3f}, {upper:.3f}{closing} → {class_label}")
     fig, ax = plt.subplots(figsize=(9, 5))
     bars = ax.bar(labels, counts.values)
     ax.set(title=f"Rregullat OneR – {feature}", xlabel="Intervali dhe klasa", ylabel="Mostra ne Train")
@@ -169,6 +181,24 @@ def main():
     models, predictions = {}, {}
     models["KNN"], predictions["KNN"] = run_knn(X_train, X_test, y_train, y_test)
     models["OneR"], best_feature, predictions["OneR"] = train_one_r(X_train, X_test, y_train, y_test)
+    oner_model = models["OneR"]
+    oner_comparison = pd.DataFrame([
+        {
+            "Kriteri_i_perzgjedhjes": "F1-macro",
+            "Karakteristika": best_feature,
+            "CV_metric": oner_model["cv_f1_macro"],
+            "Test_Accuracy": accuracy_score(y_test, predictions["OneR"]),
+            "Test_Recall_M": recall_score(y_test, predictions["OneR"], pos_label="M", zero_division=0),
+        },
+        {
+            "Kriteri_i_perzgjedhjes": "Recall(M)",
+            "Karakteristika": oner_model["recall_selected_feature"],
+            "CV_metric": oner_model["recall_selected_cv_recall_m"],
+            "Test_Accuracy": oner_model["recall_selected_test_accuracy"],
+            "Test_Recall_M": oner_model["recall_selected_test_recall_m"],
+        },
+    ])
+    oner_comparison.to_csv(RESULTS_DIR / "oner_selection_comparison.csv", index=False, encoding="utf-8-sig")
     models["Naive Bayes"], predictions["Naive Bayes"] = train_naive_bayes(X_train, X_test, y_train, y_test)
     models["Decision Tree"], predictions["Decision Tree"] = train_decision_tree(X_train, X_test, y_train, y_test)
     visualize_decision_tree(models["Decision Tree"], X_train.columns,
