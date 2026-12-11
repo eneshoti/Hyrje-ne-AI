@@ -52,7 +52,6 @@ Kjo jep 10 × 3 = 30 karakteristika numerike.
 ### Puna e perbashket
 - Integrimi i rezultateve te pese algoritmeve.
 - Vizualizimet dhe krahasimi perfundimtar.
-- Vizualizimet dhe krahasimi perfundimtar i pese algoritmeve.
 - Interpretimi i rezultateve, perfundimet dhe prezantimi.
 
 ## 6. Algoritmet individuale
@@ -86,7 +85,8 @@ Hyrje-ne-AI/
 ├── models/
 │   ├── knn.py
 │   ├── oner.py
-│   └── naive_bayes.py
+│   ├── naive_bayes.py
+│   └── random_forest.py
 ├── main.py
 ├── requirements.txt
 └── README.md
