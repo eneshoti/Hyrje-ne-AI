@@ -203,6 +203,14 @@ def main():
     models["Decision Tree"], predictions["Decision Tree"] = train_decision_tree(X_train, X_test, y_train, y_test)
     visualize_decision_tree(models["Decision Tree"], X_train.columns,
                             output_path=RESULTS_DIR / "decision_tree.png")
+    dt_cv = pd.DataFrame(models["Decision Tree"].cv_results_)
+    cv_columns = [
+        "rank_test_score", "mean_test_score", "std_test_score",
+        "mean_fit_time", "params",
+    ]
+    dt_cv[cv_columns].sort_values("rank_test_score").to_csv(
+        RESULTS_DIR / "decision_tree_cv_results.csv", index=False, encoding="utf-8-sig"
+    )
 
     # Random Forest mbetet algoritmi shtese.
     models["Random Forest"], predictions["Random Forest"] = train_random_forest(
