@@ -113,7 +113,11 @@ Ekzekuto komandat nga folderi kryesor i projektit. Skedarët e gjeneruar ruhen n
 
 ## Nderfaqja interaktive
 
-Aplikacioni Streamlit hapet me `streamlit run app.py`. Përdoruesi plotëson 30 karakteristikat numerike të mostrës, të ndara në Mean, SE dhe Worst. Vlerat fillestare janë medianat e dataset-it vetëm për demonstrim. Aplikacioni trajnon dhe cache-on pesë modelet me të njëjtën ndarje Train/Test dhe seed 42, shfaq parashikimin e Random Forest, krahasimin e parashikimeve nga të pesë algoritmet dhe performancën e tyre në Test Set. Hyrjet kontrollohen për mungesë, vlera jo numerike, vlera jo të fundme dhe numra negativë. Matjet jashtë intervalit të dataset-it sinjalizohen.
+Aplikacioni Streamlit hapet me `streamlit run app.py`. Dashboard-i ka seksione për përmbledhjen, mësimin dhe kuptimin e temës, eksplorimin e dataset-it, krahasimin e modeleve, laboratorin e testimit dhe analizën e gabimeve.
+
+Seksioni **Mëso dhe kupto** shpjegon dallimin mes tumoreve beninje dhe malinje, pesë algoritmet e projektit dhe të 30 karakteristikat numerike. Çdo karakteristikë shpjegohet sipas kuptimit të saj bazë dhe formës Mean, SE ose Worst. Grafikët ekzistues të analizës dhe krahasimit shoqërohen me udhëzime për interpretim; nuk shtohen grafikë të panevojshëm.
+
+Në **Laboratorin e testimit**, përdoruesi zgjedh një ID nga Test Set ose zgjedh një mostër rastësisht. Të 30 karakteristikat plotësohen automatikisht nga dataset-i dhe pesë modelet japin parashikimet e tyre. Pas testimit shfaqet edhe etiketa reale e mostrës dhe nëse secili model e klasifikoi saktë. Mostrat merren nga i njëjti Test Set i ndarë me `stratify=y` dhe `random_state=42`; nuk përdoren mostra të Train Set për këtë demonstrim.
 
 Këto 30 karakteristika janë matje të bërthamave qelizore të nxjerra nga imazhe FNA; nuk janë të dhëna rutinë si mosha apo simptomat. Aplikacioni nuk mbledh emra ose identifikues dhe nuk ruan vlerat e mostrës në databazë. Ai është demonstrim akademik, jo mjet klinik ose diagnostikues.
 
