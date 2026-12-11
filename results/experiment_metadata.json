@@ -1,0 +1,20 @@
+{
+  "project": "Breast Cancer Wisconsin (Diagnostic)",
+  "dataset_source": "UCI Machine Learning Repository",
+  "dataset_doi": "10.24432/C5DW2B",
+  "samples": 569,
+  "features": 30,
+  "class_distribution": {
+    "B": 357,
+    "M": 212
+  },
+  "train_samples": 455,
+  "test_samples": 114,
+  "test_size": 0.2,
+  "random_state": 42,
+  "cross_validation": "StratifiedKFold, 5 folds, shuffle=True, random_state=42",
+  "python_version": "3.14.3",
+  "numpy_version": "2.5.5",
+  "pandas_version": "3.1.2",
+  "scikit_learn_version": "1.10.0"
+}
