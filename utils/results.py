@@ -83,6 +83,7 @@ def save_results(
             fn.insert(2, "Algoritmi", name)
             false_negative_frames.append(fn)
 
+    errors["Numri_algoritmeve_qe_gabuan"] = errors[error_columns].sum(axis=1)
     errors["Algoritmet_qe_gabuan"] = errors.apply(
         lambda row: ", ".join(
             name for name, column in zip(predictions_by_algorithm, error_columns)
@@ -90,9 +91,20 @@ def save_results(
         ),
         axis=1,
     )
-    errors.loc[errors[error_columns].any(axis=1)].to_csv(
+    misclassified = errors.loc[errors[error_columns].any(axis=1)].copy()
+    misclassified.to_csv(
         output_dir / "misclassified_samples.csv",
         index=False, encoding="utf-8-sig",
+    )
+    # Permbledh kombinimet e gabimeve: ndihmon te dallohen mostrat e veshtira
+    # per nje model nga ato ku gabojne vazhdimisht disa modele.
+    error_patterns = (
+        misclassified.groupby("Algoritmet_qe_gabuan", dropna=False)
+        .size().rename("Numri_i_mostrave").reset_index()
+        .sort_values("Numri_i_mostrave", ascending=False)
+    )
+    error_patterns.to_csv(
+        output_dir / "common_error_patterns.csv", index=False, encoding="utf-8-sig"
     )
 
     false_negatives = (
@@ -113,7 +125,7 @@ def save_results(
 
     for filename in [
         "metrics.csv", "misclassified_samples.csv",
-        "false_negative_malignant.csv",
+        "false_negative_malignant.csv", "common_error_patterns.csv",
     ]:
         source = output_dir / filename
         if source.exists():
