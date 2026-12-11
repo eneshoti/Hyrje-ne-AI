@@ -346,35 +346,62 @@ plt.show()
 
 
 # ==========================================
-# 13. KRAHASIMI I METRIKAVE
+# 13. KRAHASIMI I METRIKAVE PER TE DY KLASAT
 # ==========================================
 
-# Llogaritja e Precision per klasen malinje (M)
+# Ruajtja e parashikimeve sipas algoritmit.
+predictions_by_algorithm = {
+    "KNN": knn_predictions,
+    "OneR": oner_predictions,
+    "Naive Bayes": nb_predictions
+}
+
+# Llogaritja e metrikave veçmas per klasat B dhe M.
+# Macro F1 trajton te dy klasat me peshe te barabarte.
+metrics_by_algorithm = []
+
+for algorithm_name, predictions in predictions_by_algorithm.items():
+    metrics_by_algorithm.append({
+        "Algoritmi": algorithm_name,
+        "Accuracy (%)": accuracy_score(y_test, predictions) * 100,
+        "Precision (B) (%)": precision_score(
+            y_test, predictions, pos_label="B", zero_division=0
+        ) * 100,
+        "Recall (B) (%)": recall_score(
+            y_test, predictions, pos_label="B", zero_division=0
+        ) * 100,
+        "F1-Score (B) (%)": f1_score(
+            y_test, predictions, pos_label="B", zero_division=0
+        ) * 100,
+        "Precision (M) (%)": precision_score(
+            y_test, predictions, pos_label="M", zero_division=0
+        ) * 100,
+        "Recall (M) (%)": recall_score(
+            y_test, predictions, pos_label="M", zero_division=0
+        ) * 100,
+        "F1-Score (M) (%)": f1_score(
+            y_test, predictions, pos_label="M", zero_division=0
+        ) * 100,
+        "Macro F1 (%)": f1_score(
+            y_test, predictions, average="macro", zero_division=0
+        ) * 100
+    })
+
+# Ruajtja e metrikave te klases M per grafikun ekzistues.
 precision_values = [
-    precision_score(y_test, knn_predictions, pos_label="M", zero_division=0),
-    precision_score(y_test, oner_predictions, pos_label="M", zero_division=0),
-    precision_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+    row["Precision (M) (%)"] / 100 for row in metrics_by_algorithm
 ]
-
-# Llogaritja e Recall per klasen malinje (M)
 recall_values = [
-    recall_score(y_test, knn_predictions, pos_label="M", zero_division=0),
-    recall_score(y_test, oner_predictions, pos_label="M", zero_division=0),
-    recall_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+    row["Recall (M) (%)"] / 100 for row in metrics_by_algorithm
 ]
-
-# Llogaritja e F1-score per klasen malinje (M)
 f1_values = [
-    f1_score(y_test, knn_predictions, pos_label="M", zero_division=0),
-    f1_score(y_test, oner_predictions, pos_label="M", zero_division=0),
-    f1_score(y_test, nb_predictions, pos_label="M", zero_division=0)
+    row["F1-Score (M) (%)"] / 100 for row in metrics_by_algorithm
 ]
 
-# Percaktimi i pozicioneve per shtyllat e grafikut
+# Grafiku i metrikave per klasen malinje (M).
 x_positions = np.arange(len(algorithms))
 bar_width = 0.25
 
-# Krijimi i grafikut te krahasimit te metrikave
 plt.figure(figsize=(10, 6))
 
 bars_precision = plt.bar(
@@ -398,7 +425,6 @@ bars_f1 = plt.bar(
     label="F1-Score (M)"
 )
 
-# Vendosja e titullit dhe emrave te boshteve
 plt.title("Krahasimi i metrikave per klasen malinje")
 plt.xlabel("Algoritmet")
 plt.ylabel("Rezultati")
@@ -406,38 +432,16 @@ plt.xticks(x_positions, algorithms)
 plt.ylim(0, 1.1)
 plt.legend()
 
-# Shfaqja e vlerave mbi shtyllat e Precision
-for bar in bars_precision:
-    height = bar.get_height()
-    plt.text(
-        bar.get_x() + bar.get_width() / 2,
-        height + 0.01,
-        f"{height:.2f}",
-        ha="center",
-        fontsize=8
-    )
-
-# Shfaqja e vlerave mbi shtyllat e Recall
-for bar in bars_recall:
-    height = bar.get_height()
-    plt.text(
-        bar.get_x() + bar.get_width() / 2,
-        height + 0.01,
-        f"{height:.2f}",
-        ha="center",
-        fontsize=8
-    )
-
-# Shfaqja e vlerave mbi shtyllat e F1-score
-for bar in bars_f1:
-    height = bar.get_height()
-    plt.text(
-        bar.get_x() + bar.get_width() / 2,
-        height + 0.01,
-        f"{height:.2f}",
-        ha="center",
-        fontsize=8
-    )
+for bars in [bars_precision, bars_recall, bars_f1]:
+    for bar in bars:
+        height = bar.get_height()
+        plt.text(
+            bar.get_x() + bar.get_width() / 2,
+            height + 0.01,
+            f"{height:.2f}",
+            ha="center",
+            fontsize=8
+        )
 
 plt.tight_layout()
 plt.show()
@@ -500,30 +504,36 @@ plt.show()
 # 15. PERMBLEDHJA E REZULTATEVE
 # ==========================================
 
-# Krijimi i tabeles me rezultatet e tre algoritmeve
-results = pd.DataFrame({
-    "Algoritmi": algorithms,
-    "Accuracy (%)": [
-        knn_accuracy * 100,
-        oner_accuracy * 100,
-        nb_accuracy * 100
-    ],
-    "Precision (M)": precision_values,
-    "Recall (M)": recall_values,
-    "F1-Score (M)": f1_values
-})
+# Tabela perfundimtare perfshin te dy klasat (B dhe M).
+results = pd.DataFrame(metrics_by_algorithm)
 
-# Renditja e rezultateve sipas Accuracy nga me i larti
+# Renditja sipas Accuracy nga me i larti.
 results = results.sort_values(
     by="Accuracy (%)",
     ascending=False
-)
+).round(2)
 
-# Shfaqja e tabeles perfundimtare
 print("\n========== KRAHASIMI PERFUNDIMTAR ==========")
 print(results.to_string(index=False))
 
-# Identifikimi i algoritmit me Accuracy me te larte
-best_algorithm = results.iloc[0]["Algoritmi"]
+# Identifikimi i algoritmit me Accuracy me te larte.
+best_accuracy_algorithm = results.iloc[0]["Algoritmi"]
 
-print("\nAlgoritmi me Accuracy me te larte:", best_algorithm)
+# Identifikimi i algoritmit me Macro F1 me te larte.
+best_macro_f1_algorithm = results.sort_values(
+    by="Macro F1 (%)",
+    ascending=False
+).iloc[0]["Algoritmi"]
+
+# Identifikimi i algoritmit me Recall(M) me te larte.
+best_malignant_recall_algorithm = results.sort_values(
+    by="Recall (M) (%)",
+    ascending=False
+).iloc[0]["Algoritmi"]
+
+print("\nAlgoritmi me Accuracy me te larte:", best_accuracy_algorithm)
+print("Algoritmi me Macro F1 me te larte:", best_macro_f1_algorithm)
+print(
+    "Algoritmi me Recall(M) me te larte:",
+    best_malignant_recall_algorithm
+)
