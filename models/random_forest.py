@@ -51,7 +51,7 @@ def train_random_forest(X_train, X_test, y_train, y_test):
         verbose=0
     )
 
-    print("\\n========== RANDOM FOREST: PERZGJEDHJA E PARAMETRAVE ==========")
+    print("\n========== RANDOM FOREST: PERZGJEDHJA E PARAMETRAVE ==========")
     print("Metoda: Stratified 5-Fold Cross Validation | Metrika: F1-macro")
     print("Grid Search po teston kombinimet e hiperparametrave...")
 
@@ -61,23 +61,23 @@ def train_random_forest(X_train, X_test, y_train, y_test):
     best_model = search.best_estimator_
     best_cv_score = search.best_score_
 
-    print("\\nParametrat me te mire:")
+    print("\nParametrat me te mire:")
     print(search.best_params_)
     print(f"F1-macro mesatar ne CV: {best_cv_score:.4f}")
 
     # Test set perdoret vetem pas perfundimit te zgjedhjes se parametrave.
     test_predictions = best_model.predict(X_test)
 
-    print("\\n========== REZULTATET RANDOM FOREST NE TEST SET ==========")
+    print("\n========== REZULTATET RANDOM FOREST NE TEST SET ==========")
     print(f"Accuracy: {accuracy_score(y_test, test_predictions):.4f}")
     print(
         f"F1-macro: "
         f"{f1_score(y_test, test_predictions, average='macro', zero_division=0):.4f}"
     )
-    print("\\nConfusion Matrix (renditja B, M):")
+    print("\nConfusion Matrix (renditja B, M):")
     print(confusion_matrix(y_test, test_predictions, labels=["B", "M"]))
 
-    print("\\nClassification Report:")
+    print("\nClassification Report:")
     print(classification_report(
         y_test,
         test_predictions,
@@ -94,7 +94,7 @@ def train_random_forest(X_train, X_test, y_train, y_test):
         reverse=True
     )
 
-    print("\\n10 karakteristikat me te rendesishme:")
+    print("\n10 karakteristikat me te rendesishme:")
     for feature, importance in feature_importance[:10]:
         print(f"{feature}: {importance:.4f}")
 
