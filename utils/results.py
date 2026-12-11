@@ -1,9 +1,9 @@
 """Ruajtja automatike e rezultateve te eksperimenteve ne folderin results/."""
 
 from pathlib import Path
+from datetime import datetime
+import shutil
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
@@ -96,7 +96,22 @@ def save_results(results, y_test, predictions_by_algorithm, test_ids,
         encoding="utf-8-sig"
     )
 
+    # 5. Arkivimi i ketij ekzekutimi pa humbur rezultatet e meparshme.
+    # Skedaret ne results/ mbeten gjithmone versioni me i fundit.
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    history_dir = output_dir / "history" / f"run_{timestamp}"
+    history_confusion_dir = history_dir / "confusion_matrices"
+    history_confusion_dir.mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(output_dir / "metrics.csv", history_dir / "metrics.csv")
+    shutil.copy2(output_dir / "feature_importance.png", history_dir / "feature_importance.png")
+    shutil.copy2(output_dir / "misclassified_samples.csv", history_dir / "misclassified_samples.csv")
+
+    for image_path in confusion_dir.glob("*.png"):
+        shutil.copy2(image_path, history_confusion_dir / image_path.name)
+
     print("\n========== REZULTATET U RUAJTEN ==========")
-    print(f"Folderi: {output_dir.resolve()}")
-    print(f"Mostra te klasifikuara gabim nga te pakten nje algoritëm: {len(misclassified_df)}")
-    print("U ruajten: metrics.csv, confusion_matrices/, feature_importance.png, misclassified_samples.csv")
+    print(f"Rezultatet e fundit: {output_dir.resolve()}")
+    print(f"Arkivi i ketij ekzekutimi: {history_dir.resolve()}")
+    print(f"Mostra me te pakten nje gabim: {len(misclassified_df)}")
+    print("U ruajten metrikat, 5 confusion matrices, feature importance dhe gabimet.")
