@@ -10,6 +10,7 @@ Burimi: [UCI Machine Learning Repository – Breast Cancer Wisconsin (Diagnostic
 
 - 569 mostra: 357 beninje (B), 212 malinje (M).
 - 30 karakteristika numerike dhe dy kolona identifikuese/objektive (ID, Diagnosis).
+- Kontrollohen dimensionet e pritura (569 × 32), vlerat që mungojnë, etiketat e diagnozës dhe ID-të e përsëritura.
 - Matjet përshkruajnë bërthamat qelizore nga imazhe të digjitalizuara të FNA.
 - ID hiqet nga hyrjet; Diagnosis përdoret si objektiv.
 - Ndarja është 80% Train / 20% Test me `stratify=y` dhe `random_state=42`.
@@ -19,14 +20,17 @@ Katër algoritmet e detyrueshme ruhen dhe ekzekutohen në çdo eksperiment:
 
 1. **KNN** – standardizon karakteristikat me StandardScaler. Zgjedh K (numrat tek 1–31) me Stratified 5-Fold Cross Validation dhe F1-macro.
 2. **OneR** – përdor një karakteristikë të vetme, e ndan në intervale me KBinsDiscretizer dhe mëson klasën shumicë për secilin interval. Karakteristika zgjidhet me Stratified 5-Fold CV sipas F1-macro; Recall(M) raportohet gjithashtu. Discretizer-i përshtatet vetëm brenda fold-it të trajnimit, për të shmangur data leakage.
-3. **Gaussian Naive Bayes** – klasifikues probabilistik i bazuar në teoremën e Bayes-it, me supozimin e pavarësisë kushtore dhe shpërndarjes Gaussian të karakteristikave.
+3. **Gaussian Naive Bayes** – klasifikues probabilistik i bazuar në teoremën e Bayes-it, me supozimin e pavarësisë kushtore dhe shpërndarjes Gaussian të karakteristikave. Vlerësohet me Stratified 5-Fold CV përmes F1-macro; korrelacioni mes karakteristikave mund ta dobësojë supozimin e pavarësisë.
 4. **Decision Tree** – hiperparametrat `criterion`, `max_depth`, `min_samples_leaf` dhe `class_weight` optimizohen me GridSearchCV, Stratified 5-Fold CV dhe F1-macro. Test set nuk përdoret për optimizim. Pema finale ruhet si figurë.
 
-**Random Forest është algoritëm shtesë**, jo zëvendësim i katër algoritmeve të mësipërme. Ai përdor GridSearchCV me Stratified 5-Fold CV në Train set dhe raporton rëndësinë e karakteristikave.
+**Random Forest është algoritëm shtesë**, jo zëvendësim i katër algoritmeve të mësipërme. Ai përdor GridSearchCV me Stratified 5-Fold CV në Train set dhe raporton rëndësinë e karakteristikave. Rëndësia e bazuar në impurity është tregues i dobisë brenda modelit, jo provë shkakësie; karakteristikat e korreluara mund ta ndajnë rëndësinë mes tyre.
 
 ## Metodologjia dhe parandalimi i data leakage
 - Ndarja Train/Test bëhet para trajnimit.
 - Çdo optimizim dhe përzgjedhje hiperparametrash kryhet vetëm në Train set.
+- KNN, OneR, Naive Bayes, Decision Tree dhe Random Forest raportojnë F1-macro nga Stratified 5-Fold CV në Train set. Për KNN, Decision Tree dhe Random Forest zgjidhen konfigurime; Naive Bayes raporton një vlerësim CV pa tuning.
+- Për OneR, discretizer-i përshtatet brenda secilit fold. Krahasohen veçmas përzgjedhja sipas F1-macro dhe sipas Recall(M); rezultati kryesor në tabelë mbetet ai i zgjedhur me F1-macro.
+- Për Decision Tree krahasohen `gini` dhe `entropy`, thellësi të ndryshme, `min_samples_leaf` dhe `class_weight`.
 - StratifiedKFold ruan përafërsisht raportin e klasave në secilin fold.
 - Test set përdoret vetëm për vlerësimin përfundimtar.
 - Rezultatet janë të riprodhueshme përmes seed-it 42.
@@ -39,13 +43,13 @@ Në veçanti:
 - **False Positive (FP):** mostra është realisht beninje (B), por parashikohet si malinje (M).
 - Recall(M) tregon sa nga rastet reale malinje identifikohen; duhet interpretuar bashkë me Precision(M), F1 dhe numrin e FN-ve.
 
-Skedari `results/false_negative_malignant.csv` liston çdo FN veçmas për algoritëm. Ai nuk është thjesht numër total i mostrave unike: e njëjta mostër mund të shfaqet për më shumë se një model.
+Skedari `results/false_negative_malignant.csv` liston çdo FN veçmas për algoritëm. Ai nuk është thjesht numër total i mostrave unike: e njëjta mostër mund të shfaqet për më shumë se një model. `results/misclassified_samples.csv` mundëson krahasimin e modeleve në të njëjtat mostra dhe identifikimin e gabimeve të përbashkëta.
 
 ## Analiza statistikore dhe grafikët
 Ekzekutimi krijon:
-- Statistika përshkruese të 30 karakteristikave dhe mesataret sipas diagnozës.
+- Statistika përshkruese të 30 karakteristikave; mesatare, medianë dhe devijim standard sipas diagnozës.
 - Shpërndarjen e klasave B/M.
-- Boxplot për Radius_Mean dhe Area_Mean sipas diagnozës.
+- Boxplot për Radius_Mean, Area_Mean, Concave_Points_Mean dhe Perimeter_Worst sipas diagnozës.
 - Matricën e korrelacionit të 30 karakteristikave.
 - Krahasimin e Accuracy, Macro F1 dhe metrikave të klasës M.
 - Rregullat e OneR dhe pemën e Decision Tree.
@@ -69,6 +73,8 @@ Hyrje-ne-AI/
 │   ├── metrics.csv
 │   ├── descriptive_statistics.csv
 │   ├── class_means.csv
+│   ├── class_descriptive_statistics.csv
+│   ├── oner_selection_comparison.csv
 │   ├── false_negative_malignant.csv
 │   ├── misclassified_samples.csv
 │   ├── confusion_matrices/
