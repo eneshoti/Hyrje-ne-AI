@@ -1,90 +1,67 @@
 # Breast Cancer Wisconsin (Diagnostic) – Klasifikimi me Machine Learning
 
-## 1. Qellimi i projektit
-Ky projekt demonstron perdorimin dhe krahasimin e algoritmeve te klasifikimit per te parashikuar nese nje mase e gjirit klasifikohet si beninje (B) apo malinje (M), duke perdorur karakteristikat numerike te berthamave qelizore.
+## Qëllimi
+Projekt akademik që krahason algoritmet e klasifikimit për të dalluar diagnozat beninje (B) dhe malinje (M), duke përdorur dataset-in Breast Cancer Wisconsin (Diagnostic).
 
-**Ky projekt eshte demonstrim akademik dhe nuk eshte mjet per diagnoze mjekesore.** Rezultatet e modelit nuk duhet te perdoren per vendime klinike.
+> **Kufizim i rëndësishëm:** Ky projekt është demonstrim akademik. Nuk është pajisje mjekësore dhe rezultatet nuk duhet të përdoren për diagnozë apo vendime klinike.
 
-## 2. Burimi dhe pershkrimi i dataset-it
-Dataset-i **Breast Cancer Wisconsin (Diagnostic)** merret nga [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic), DOI: [10.24432/C5DW2B](https://doi.org/10.24432/C5DW2B).
+## Dataset-i
+Burimi: [UCI Machine Learning Repository – Breast Cancer Wisconsin (Diagnostic)](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic), DOI [10.24432/C5DW2B](https://doi.org/10.24432/C5DW2B).
 
-- 569 mostra gjithsej.
-- 32 kolona ne skedarin origjinal: ID, diagnoza dhe 30 karakteristika numerike.
-- 357 mostra beninje (B) dhe 212 mostra malinje (M).
-- 30 karakteristikat pershkruajne berthamat e qelizave te nxjerra nga imazhe te digjitalizuara te FNA (fine needle aspirate).
-- Dataset-i origjinal nuk ka vlera qe mungojne.
+- 569 mostra: 357 beninje (B), 212 malinje (M).
+- 30 karakteristika numerike dhe dy kolona identifikuese/objektive (ID, Diagnosis).
+- Kontrollohen dimensionet e pritura (569 × 32), vlerat që mungojnë, etiketat e diagnozës dhe ID-të e përsëritura.
+- Matjet përshkruajnë bërthamat qelizore nga imazhe të digjitalizuara të FNA.
+- ID hiqet nga hyrjet; Diagnosis përdoret si objektiv.
+- Ndarja është 80% Train / 20% Test me `stratify=y` dhe `random_state=42`.
 
-## 3. Karakteristikat
-Matjet perfshijne 10 madhesi:
-1. Radius – mesatarja e distancave nga qendra deri ne pikat e konturit.
-2. Texture – devijimi standard i vlerave ne shkalle gri.
-3. Perimeter – perimetri.
-4. Area – siperfaqja.
-5. Smoothness – ndryshimi lokal i gjatesise se rrezes.
-6. Compactness – mase e kompaktësise se konturit.
-7. Concavity – ashpersia e pjeseve konkave te konturit.
-8. Concave points – numri/ashpersia e pikave konkave te konturit.
-9. Symmetry – simetria.
-10. Fractal dimension – dimensioni fraktal.
+## Algoritmet
+Katër algoritmet e detyrueshme ruhen dhe ekzekutohen në çdo eksperiment:
 
-Per secilen madhesi ruhen tri statistika:
-- **Mean** – mesatarja.
-- **SE** – standard error (gabimi standard).
-- **Worst** – mesatarja e tre vlerave me te medha.
+1. **KNN** – standardizon karakteristikat me StandardScaler. Zgjedh K (numrat tek 1–31) me Stratified 5-Fold Cross Validation dhe F1-macro.
+2. **OneR** – përdor një karakteristikë të vetme, e ndan në intervale me KBinsDiscretizer dhe mëson klasën shumicë për secilin interval. Karakteristika zgjidhet me Stratified 5-Fold CV sipas F1-macro; Recall(M) raportohet gjithashtu. Discretizer-i përshtatet vetëm brenda fold-it të trajnimit, për të shmangur data leakage.
+3. **Gaussian Naive Bayes** – klasifikues probabilistik i bazuar në teoremën e Bayes-it, me supozimin e pavarësisë kushtore dhe shpërndarjes Gaussian të karakteristikave. Vlerësohet me Stratified 5-Fold CV përmes F1-macro; korrelacioni mes karakteristikave mund ta dobësojë supozimin e pavarësisë.
+4. **Decision Tree** – hiperparametrat `criterion`, `max_depth`, `min_samples_leaf` dhe `class_weight` optimizohen me GridSearchCV, Stratified 5-Fold CV dhe F1-macro. Test set nuk përdoret për optimizim. Pema finale ruhet si figurë.
 
-Kjo jep 10 × 3 = 30 karakteristika numerike.
+**Random Forest është algoritëm shtesë**, jo zëvendësim i katër algoritmeve të mësipërme. Ai përdor GridSearchCV me Stratified 5-Fold CV në Train set dhe raporton rëndësinë e karakteristikave. Rëndësia e bazuar në impurity është tregues i dobisë brenda modelit, jo provë shkakësie; karakteristikat e korreluara mund ta ndajnë rëndësinë mes tyre.
 
-## 4. Pergatitja e te dhenave
-- Kolona `ID` hiqet sepse eshte identifikues, jo matje biologjike per klasifikim.
-- Kolona `Diagnosis` perdoret si objektivi (`y`).
-- 30 karakteristikat numerike perdoren si hyrje (`X`).
-- Te dhenat ndahen ne 80% Train dhe 20% Test.
-- Perdorim `stratify=y` per te ruajtur raportin e klasave ne te dy grupet.
-- `random_state=42` siguron ndarje te riprodhueshme.
-- Test set ruhet per vleresimin perfundimtar dhe nuk perdoret per zgjedhjen e parametrave.
+## Metodologjia dhe parandalimi i data leakage
+- Ndarja Train/Test bëhet para trajnimit.
+- Çdo optimizim dhe përzgjedhje hiperparametrash kryhet vetëm në Train set.
+- KNN, OneR, Naive Bayes, Decision Tree dhe Random Forest raportojnë F1-macro nga Stratified 5-Fold CV në Train set. Për KNN, Decision Tree dhe Random Forest zgjidhen konfigurime; Naive Bayes raporton një vlerësim CV pa tuning.
+- Për OneR, discretizer-i përshtatet brenda secilit fold. Krahasohen veçmas përzgjedhja sipas F1-macro dhe sipas Recall(M); rezultati kryesor në tabelë mbetet ai i zgjedhur me F1-macro.
+- Për Decision Tree krahasohen `gini` dhe `entropy`, thellësi të ndryshme, `min_samples_leaf` dhe `class_weight`.
+- StratifiedKFold ruan përafërsisht raportin e klasave në secilin fold.
+- Test set përdoret vetëm për vlerësimin përfundimtar.
+- Rezultatet janë të riprodhueshme përmes seed-it 42.
 
-## 5. Ndarja e punes
-### Puna individuale
-- **Endrit:** hulumtimi/pershkrimi i dataset-it, analiza fillestare, pergatitja e te dhenave dhe algoritmi KNN.
-- **Enes:** implementimi dhe analiza e OneR, Naive Bayes dhe Random Forest.
-- **Endrit:** implementimi dhe analiza e Decision Tree.
+## Metrikat dhe analiza e gabimeve
+Raportohen Accuracy, Precision, Recall dhe F1 për klasat B dhe M, Macro F1 dhe matrica e konfuzionit.
 
-### Puna e perbashket
-- Integrimi i rezultateve te pese algoritmeve.
-- Vizualizimet dhe krahasimi perfundimtar.
-- Interpretimi i rezultateve, perfundimet dhe prezantimi.
+Në veçanti:
+- **False Negative (FN):** mostra është realisht malinje (M), por parashikohet si beninje (B). Ky gabim kërkon vëmendje të veçantë.
+- **False Positive (FP):** mostra është realisht beninje (B), por parashikohet si malinje (M).
+- Recall(M) tregon sa nga rastet reale malinje identifikohen; duhet interpretuar bashkë me Precision(M), F1 dhe numrin e FN-ve.
 
-## 6. Algoritmet individuale
-### K-Nearest Neighbors (KNN)
-KNN klasifikon nje moster duke u bazuar ne klasat e fqinjeve me te afert. Per shkak se perdor distanca, implementimi standardizon karakteristikat me `StandardScaler`. Vlera e K zgjidhet automatikisht duke testuar numrat tek nga 1 deri ne 31 me Stratified 5-Fold Cross Validation dhe F1-macro, vetem ne Train set. Modeli final trajnohet ne te gjithe Train set.
+Skedari `results/false_negative_malignant.csv` liston çdo FN veçmas për algoritëm. Ai nuk është thjesht numër total i mostrave unike: e njëjta mostër mund të shfaqet për më shumë se një model. `results/misclassified_samples.csv` mundëson krahasimin e modeleve në të njëjtat mostra dhe identifikimin e gabimeve të përbashkëta.
 
-### OneR
-OneR krijon rregulla klasifikimi duke perdorur vetem nje karakteristike. Ne kete projekt, `KBinsDiscretizer` me strategjine quantile i ndan vlerat e nje karakteristike ne deri ne pese intervale. Per secilin interval caktohet klasa me e shpeshte ne Train fold. Karakteristika zgjidhet me Stratified 5-Fold CV sipas F1-macro; paralelisht raportohet edhe kriteri Recall(M), sepse zbulimi i rasteve malinje eshte i rendesishem. Discretizer-i pershtatet vetem ne fold-in e trajnimit per te shmangur data leakage.
+## Analiza statistikore dhe grafikët
+Ekzekutimi krijon:
+- Statistika përshkruese të 30 karakteristikave; mesatare, medianë dhe devijim standard sipas diagnozës.
+- Rezultatet e kërkimit të hiperparametrave të Decision Tree në `decision_tree_cv_results.csv`.
+- Shpërndarjen e klasave B/M.
+- Boxplot për Radius_Mean, Area_Mean, Concave_Points_Mean dhe Perimeter_Worst sipas diagnozës.
+- Matricën e korrelacionit të 30 karakteristikave.
+- Krahasimin e Accuracy, Macro F1 dhe metrikave të klasës M.
+- Rregullat e OneR dhe pemën e Decision Tree.
+- Confusion Matrix për secilin algoritëm dhe rëndësinë e karakteristikave të Random Forest.
 
-### Gaussian Naive Bayes
-Gaussian Naive Bayes perdor teoremen e Bayes-it dhe modelon vlerat e seciles karakteristike si shperndarje Gaussian brenda seciles klase. Ai supozon pavaresi kushtore te karakteristikave duke pasur parasysh klasen. Ky supozim eshte i thjeshte dhe mund te mos permbushet plotesisht, sidomos kur disa matje jane te korreluara. Algoritmi perdoret si metode probabilistike krahasuese.
-
-### Decision Tree
-Decision Tree nderton nje peme vendimmarrjeje duke ndare te dhenat sipas karakteristikave qe ndihmojne ne dallimin e klasave. Ne kete implementim perdoret kriteri Gini dhe `max_depth=4`, qe kufizon thellesine e pemes dhe e ben me te lexueshme. Parametrat jane te percaktuar paraprakisht; ndryshe nga KNN dhe Random Forest, ky version nuk kryen kerkimin e hiperparametrave me Cross Validation. Prandaj rezultati duhet interpretuar si performance e konfigurimit te zgjedhur, jo si konfigurimi optimal i mundshem.
-
-### Random Forest
-Random Forest eshte nje metode ansambël qe nderton shume peme vendimmarrjeje dhe kombinon parashikimet e tyre me votim shumice. Secila peme trajnohet ne mostra bootstrap dhe ne ndarjet e nyjeve shqyrton nje nen-bashkesi te rastesisishme te karakteristikave. Kjo e zvogelon varesine nga nje peme e vetme dhe ndihmon ne kontrollimin e overfitting. Ne kete projekt, hiperparametrat zgjidhen me Grid Search dhe Stratified 5-Fold Cross Validation vetem ne Train set, duke perdorur F1-macro. Test set ruhet per vleresimin perfundimtar. Gjithashtu raportohet rendesia e karakteristikave sipas modelit.
-
-## 7. Metrikat e vleresimit
-- **Accuracy:** pjesa e parashikimeve te sakta.
-- **Precision:** sa nga mostrat e parashikuara ne nje klase i perkasin realisht asaj klase.
-- **Recall:** sa nga mostrat reale te nje klase jane identifikuar.
-- **F1-score:** mesatarja harmonike e Precision dhe Recall.
-- **Macro F1:** mesatarja e F1 per klasat B dhe M me peshe te barabarte.
-- **Confusion Matrix:** tregon parashikimet e sakta dhe gabimet per secilen klase.
-
-Ne kete problem duhet kushtuar vemendje e vecante Recall(M), por ai nuk duhet interpretuar i vetem: duhet pare bashke me Precision(M), Macro F1 dhe numrin e gabimeve.
-
-## 8. Struktura e projektit
+## Struktura kryesore
 ```
 Hyrje-ne-AI/
 ├── dataset/
-│   └── wdbc.data
+│   ├── wdbc.data
+│   └── wdbc.names
 ├── models/
 │   ├── knn.py
 │   ├── oner.py
@@ -95,42 +72,39 @@ Hyrje-ne-AI/
 │   └── results.py
 ├── results/
 │   ├── metrics.csv
-│   ├── confusion_matrices/
-│   ├── feature_importance.png
+│   ├── descriptive_statistics.csv
+│   ├── class_means.csv
+│   ├── class_descriptive_statistics.csv
+│   ├── oner_selection_comparison.csv
+│   ├── decision_tree_cv_results.csv
+│   ├── common_error_patterns.csv
+│   ├── false_negative_malignant.csv
 │   ├── misclassified_samples.csv
+│   ├── confusion_matrices/
 │   └── history/
-│       └── run_YYYY-MM-DD_HH-MM-SS/
 ├── main.py
-├── requirements.txt
-└── README.md
+└── requirements.txt
 ```
 
-## 9. Instalimi dhe ekzekutimi
-Kerkohet Python 3.10 ose me i ri.
-
-Ne terminal, nga folderi kryesor i projektit:
-
-```bash
-python -m venv .venv
-```
+## Instalimi dhe ekzekutimi
+Kërkohet Python 3.10 ose më i ri.
 
 Windows PowerShell:
 ```powershell
+python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python main.py
 ```
 
-Nese PowerShell bllokon aktivizimin e ambientit virtual, mund te perdoret:
+Nëse aktivizimi i ambientit virtual bllokohet:
 ```powershell
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe main.py
 ```
 
-Sigurohuni qe skedari `dataset/wdbc.data` ekziston dhe qe komanda ekzekutohet nga folderi kryesor.
+Ekzekuto komandat nga folderi kryesor i projektit. Skedarët e gjeneruar ruhen në `results/`; çdo ekzekutim arkivohet veçmas në `results/history/`.
 
-Pas çdo ekzekutimi, rezultatet me te fundit perditesohen ne `results/`. Nje kopje e plote e secilit ekzekutim ruhet veçmas ne `results/history/`, me date dhe ore ne emer te folderit. Keshtu rezultatet e vjetra nuk mbishkruhen.
-
-## 10. Citimi i dataset-it
+## Citimi i dataset-it
 Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). *Breast Cancer Wisconsin (Diagnostic)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B

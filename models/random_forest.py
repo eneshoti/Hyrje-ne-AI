@@ -38,7 +38,8 @@ def train_random_forest(X_train, X_test, y_train, y_test):
 
     base_model = RandomForestClassifier(
         random_state=42,
-        n_jobs=-1
+        # Paralelizimi menaxhohet nga GridSearchCV, jo edhe nga cdo pyll.
+        n_jobs=1
     )
 
     search = GridSearchCV(
@@ -59,7 +60,9 @@ def train_random_forest(X_train, X_test, y_train, y_test):
     search.fit(X_train, y_train)
 
     best_model = search.best_estimator_
-    best_cv_score = search.best_score_
+    best_cv_score = float(search.best_score_)
+    best_model.cv_best_f1_macro_ = best_cv_score
+    best_model.cv_best_params_ = dict(search.best_params_)
 
     print("\nParametrat me te mire:")
     print(search.best_params_)

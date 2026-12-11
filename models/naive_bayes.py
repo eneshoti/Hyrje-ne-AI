@@ -1,6 +1,7 @@
 
 # Importimi i algoritmit Gaussian Naive Bayes
 from sklearn.naive_bayes import GaussianNB
+from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 # Importimi i metrikave per vleresimin e modelit
 from sklearn.metrics import (
@@ -14,11 +15,19 @@ from sklearn.metrics import (
 # Merr si parametra te dhenat Train dhe Test
 def train_naive_bayes(X_train, X_test, y_train, y_test):
 
-    # Krijimi i modelit Gaussian Naive Bayes
-    nb_model = GaussianNB()
+    # CV perdor vetem Train set; Test set ruhet per vleresimin perfundimtar.
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    cv_scores = cross_val_score(
+        GaussianNB(), X_train, y_train, cv=cv,
+        scoring="f1_macro", n_jobs=-1
+    )
 
-    # Trajnimi i modelit me te dhenat Train
+    # Modeli final trajnohet ne te gjithe Train set.
+    nb_model = GaussianNB()
     nb_model.fit(X_train, y_train)
+    nb_model.cv_best_f1_macro_ = float(cv_scores.mean())
+
+    print("\nStratified 5-Fold CV F1-macro:", round(cv_scores.mean(), 4))
 
     # Parashikimi i diagnozave per te dhenat Test
     test_predictions = nb_model.predict(X_test)

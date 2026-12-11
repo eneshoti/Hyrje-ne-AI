@@ -235,6 +235,15 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         y_test, test_predictions, pos_label="M", zero_division=0
     )
 
+    # Ruaj edhe alternativën e zgjedhur sipas Recall(M), pa e ngatërruar
+    # me modelin kryesor të zgjedhur sipas F1-macro.
+    best_model["recall_selected_cv_recall_m"] = best_cv_recall_m
+    best_model["recall_selected_test_accuracy"] = recall_test_accuracy
+    best_model["recall_selected_test_recall_m"] = recall_test_m
+    best_model["recall_selected_test_f1_macro"] = f1_score(
+        y_test, recall_test_predictions, average="macro", zero_division=0
+    )
+
     print("\n========== REZULTATET ONE R ==========")
     print("Karakteristika e zgjedhur:", best_feature)
     print(f"F1-macro mesatare CV: {best_cv_f1_macro * 100:.2f}%")
