@@ -33,6 +33,10 @@ from models.oner import train_one_r
 from models.naive_bayes import train_naive_bayes
 from models.random_forest import train_random_forest
 
+from models.decision_tree import (
+    train_decision_tree,
+    visualize_decision_tree
+)
 
 # ==========================================
 # 1. EMRAT E KOLONAVE
@@ -205,9 +209,31 @@ nb_model, nb_predictions = train_naive_bayes(
     y_test
 )
 
+# ==========================================
+# 9. ALGORITMI DECISION TREE
+# ==========================================
+
+# Ekzekutimi i Decision Tree nga skedari models/decision_tree.py
+# Funksioni kthen modelin e trajnuar dhe parashikimet
+dt_model, dt_predictions = train_decision_tree(
+    X_train,
+    X_test,
+    y_train,
+    y_test
+)
+# ==========================================
+# VIZUALIZIMI I DECISION TREE
+# ==========================================
+
+# Paraqitja grafike e pemes se vendimeve
+visualize_decision_tree(
+    dt_model,
+    X_train.columns
+)
+
 
 # ==========================================
-# 9. ALGORITMI RANDOM FOREST
+# 10. ALGORITMI RANDOM FOREST
 # ==========================================
 
 # Ekzekutimi i Random Forest nga skedari models/random_forest.py
@@ -221,23 +247,25 @@ rf_model, rf_predictions = train_random_forest(
 
 
 # ==========================================
-# 10. KRAHASIMI I ACCURACY
+# 11. KRAHASIMI I ACCURACY
 # ==========================================
 
 # Llogaritja e saktesise per secilin algoritëm
 knn_accuracy = accuracy_score(y_test, knn_predictions)
 oner_accuracy = accuracy_score(y_test, oner_predictions)
 nb_accuracy = accuracy_score(y_test, nb_predictions)
+dt_accuracy = accuracy_score(y_test, dt_predictions)
 rf_accuracy = accuracy_score(y_test, rf_predictions)
 
 # Emrat e algoritmeve
-algorithms = ["KNN", "OneR", "Naive Bayes", "Random Forest"]
+algorithms = ["KNN", "OneR", "Naive Bayes", "Decision Tree", "Random Forest"]
 
 # Rezultatet e saktesise ne perqindje
 accuracies = [
     knn_accuracy * 100,
     oner_accuracy * 100,
     nb_accuracy * 100,
+    dt_accuracy * 100,
     rf_accuracy * 100
 ]
 
@@ -246,7 +274,7 @@ plt.figure(figsize=(9, 5))
 bars = plt.bar(algorithms, accuracies)
 
 # Vendosja e titullit dhe emrave te boshteve
-plt.title("Krahasimi i Accuracy per kater algoritmet")
+plt.title("Krahasimi i Accuracy per pese algoritmet")
 plt.xlabel("Algoritmet")
 plt.ylabel("Accuracy (%)")
 plt.ylim(0, 100)
@@ -361,6 +389,36 @@ plt.ylabel("Diagnoza reale")
 plt.tight_layout()
 plt.show()
 
+# ==========================================
+# CONFUSION MATRIX PER DECISION TREE
+# ==========================================
+
+# Llogaritja e matrices se konfuzionit per Decision Tree
+dt_cm = confusion_matrix(
+    y_test,
+    dt_predictions,
+    labels=["B", "M"]
+)
+
+# Krijimi i grafikut te matrices se konfuzionit
+plt.figure(figsize=(7, 5))
+
+sns.heatmap(
+    dt_cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Beninj (B)", "Malinj (M)"],
+    yticklabels=["Beninj (B)", "Malinj (M)"]
+)
+
+plt.title("Confusion Matrix - Decision Tree")
+plt.xlabel("Diagnoza e parashikuar")
+plt.ylabel("Diagnoza reale")
+
+plt.tight_layout()
+plt.show()
+
 
 # ==========================================
 # 14. CONFUSION MATRIX PER RANDOM FOREST
@@ -397,6 +455,7 @@ predictions_by_algorithm = {
     "KNN": knn_predictions,
     "OneR": oner_predictions,
     "Naive Bayes": nb_predictions,
+    "Decision Tree": dt_predictions,
     "Random Forest": rf_predictions
 }
 
