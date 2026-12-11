@@ -46,11 +46,12 @@ Kjo jep 10 × 3 = 30 karakteristika numerike.
 ## 5. Ndarja e punes
 ### Puna individuale
 - **Endrit:** hulumtimi/pershkrimi i dataset-it, analiza fillestare, pergatitja e te dhenave dhe algoritmi KNN.
-- **Enes:** implementimi dhe analiza e OneR dhe Naive Bayes.
+- **Enes:** implementimi dhe analiza e OneR, Naive Bayes dhe Random Forest.
+- **Endrit:** implementimi dhe analiza e Decision Tree.
 
 ### Puna e perbashket
-- Decision Tree.
-- Random Forest.
+- Integrimi i rezultateve te pese algoritmeve.
+- Vizualizimet dhe krahasimi perfundimtar.
 - Vizualizimet dhe krahasimi perfundimtar i pese algoritmeve.
 - Interpretimi i rezultateve, perfundimet dhe prezantimi.
 
@@ -63,6 +64,9 @@ OneR krijon rregulla klasifikimi duke perdorur vetem nje karakteristike. Ne kete
 
 ### Gaussian Naive Bayes
 Gaussian Naive Bayes perdor teoremen e Bayes-it dhe modelon vlerat e seciles karakteristike si shperndarje Gaussian brenda seciles klase. Ai supozon pavaresi kushtore te karakteristikave duke pasur parasysh klasen. Ky supozim eshte i thjeshte dhe mund te mos permbushet plotesisht, sidomos kur disa matje jane te korreluara. Algoritmi perdoret si metode probabilistike krahasuese.
+
+### Random Forest
+Random Forest eshte nje metode ansambël qe nderton shume peme vendimmarrjeje dhe kombinon parashikimet e tyre me votim shumice. Secila peme trajnohet ne mostra bootstrap dhe ne ndarjet e nyjeve shqyrton nje nen-bashkesi te rastesisishme te karakteristikave. Kjo e zvogelon varesine nga nje peme e vetme dhe ndihmon ne kontrollimin e overfitting. Ne kete projekt, hiperparametrat zgjidhen me Grid Search dhe Stratified 5-Fold Cross Validation vetem ne Train set, duke perdorur F1-macro. Test set ruhet per vleresimin perfundimtar. Gjithashtu raportohet rendesia e karakteristikave sipas modelit.
 
 ## 7. Metrikat e vleresimit
 - **Accuracy:** pjesa e parashikimeve te sakta.
