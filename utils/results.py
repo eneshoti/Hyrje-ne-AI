@@ -120,9 +120,11 @@ def save_results(
             shutil.copy2(source, history_dir / filename)
 
     for filename in [
-        "descriptive_statistics.csv", "class_means.csv",
+        "descriptive_statistics.csv", "class_means.csv", "class_descriptive_statistics.csv",
+        "oner_selection_comparison.csv",
         "diagnosis_distribution.png", "radius_mean_by_diagnosis.png",
-        "area_mean_by_diagnosis.png", "correlation_matrix.png",
+        "area_mean_by_diagnosis.png", "concave_points_mean_by_diagnosis.png",
+        "perimeter_worst_by_diagnosis.png", "correlation_matrix.png",
         "accuracy_comparison.png", "malignant_metrics.png",
         "macro_f1_comparison.png", "oner_rules.png", "decision_tree.png",
         "feature_importance.png", "feature_importance.csv",
