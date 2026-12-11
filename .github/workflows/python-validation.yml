@@ -36,7 +36,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pytest
       - name: Compile source and tests
-        run: python -m compileall -q main.py models utils tests
+        run: python -m compileall -q app.py main.py models utils tests
       - name: Run automated tests
         run: python -m pytest -q
       - name: Run complete experiment

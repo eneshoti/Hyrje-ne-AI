@@ -110,3 +110,34 @@ def test_one_r_rejects_invalid_bin_count():
     y = np.array(["B", "M"] * 10)
     with pytest.raises(ValueError, match="n_bins"):
         train_one_r(X.iloc[:16], X.iloc[16:], y[:16], y[16:], n_bins=1)
+
+
+
+def test_prediction_input_builds_one_ordered_row():
+    from utils.prediction import build_feature_frame
+
+    names = ["Radius_Mean", "Texture_Mean"]
+    frame = build_feature_frame(
+        {"Texture_Mean": 12.5, "Radius_Mean": 14.2}, names
+    )
+    assert frame.columns.tolist() == names
+    assert frame.shape == (1, 2)
+    assert frame.iloc[0].tolist() == [14.2, 12.5]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"Radius_Mean": 1.0},
+        {"Radius_Mean": 1.0, "Texture_Mean": 2.0, "unexpected": 3.0},
+        {"Radius_Mean": float("nan"), "Texture_Mean": 2.0},
+        {"Radius_Mean": float("inf"), "Texture_Mean": 2.0},
+        {"Radius_Mean": -1.0, "Texture_Mean": 2.0},
+        {"Radius_Mean": "not-a-number", "Texture_Mean": 2.0},
+    ],
+)
+def test_prediction_input_rejects_invalid_values(values):
+    from utils.prediction import build_feature_frame
+
+    with pytest.raises(ValueError):
+        build_feature_frame(values, ["Radius_Mean", "Texture_Mean"])

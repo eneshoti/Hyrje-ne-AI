@@ -82,8 +82,11 @@ Hyrje-ne-AI/
 │   ├── misclassified_samples.csv
 │   ├── confusion_matrices/
 │   └── history/
+├── app.py                 # Nderfaqja interaktive Streamlit
 ├── main.py
-└── requirements.txt
+├── requirements.txt
+└── utils/
+    └── prediction.py      # Validimi i hyrjeve te aplikacionit
 ```
 
 ## Instalimi dhe ekzekutimi
@@ -96,6 +99,9 @@ python -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python main.py
+
+# Nderfaqja interaktive
+streamlit run app.py
 ```
 
 Nëse aktivizimi i ambientit virtual bllokohet:
@@ -105,6 +111,12 @@ Nëse aktivizimi i ambientit virtual bllokohet:
 ```
 
 Ekzekuto komandat nga folderi kryesor i projektit. Skedarët e gjeneruar ruhen në `results/`; çdo ekzekutim arkivohet veçmas në `results/history/`.
+
+## Nderfaqja interaktive
+
+Aplikacioni Streamlit hapet me `streamlit run app.py`. Përdoruesi plotëson 30 karakteristikat numerike të mostrës, të ndara në Mean, SE dhe Worst. Vlerat fillestare janë medianat e dataset-it vetëm për demonstrim. Aplikacioni trajnon dhe cache-on pesë modelet me të njëjtën ndarje Train/Test dhe seed 42, shfaq parashikimin e Random Forest, krahasimin e parashikimeve nga të pesë algoritmet dhe performancën e tyre në Test Set. Hyrjet kontrollohen për mungesë, vlera jo numerike, vlera jo të fundme dhe numra negativë. Matjet jashtë intervalit të dataset-it sinjalizohen.
+
+Këto 30 karakteristika janë matje të bërthamave qelizore të nxjerra nga imazhe FNA; nuk janë të dhëna rutinë si mosha apo simptomat. Aplikacioni nuk mbledh emra ose identifikues dhe nuk ruan vlerat e mostrës në databazë. Ai është demonstrim akademik, jo mjet klinik ose diagnostikues.
 
 ## Testimi automatik dhe kontrolli i cilësisë
 
