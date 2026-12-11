@@ -1,7 +1,7 @@
-"""Ruajtja automatike e rezultateve te eksperimenteve ne folderin results/."""
+"""Ruajtja e metrikave, grafikëve dhe analizës së gabimeve."""
 
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 import shutil
 
 import matplotlib.pyplot as plt
@@ -10,108 +10,132 @@ import seaborn as sns
 from sklearn.metrics import confusion_matrix
 
 
-def save_results(results, y_test, predictions_by_algorithm, test_ids,
-                 random_forest_model, feature_names):
-    """Ruaj metrikat, confusion matrices, rendesine e karakteristikave dhe gabimet."""
-
-    output_dir = Path("results")
+def save_results(
+    results,
+    y_test,
+    predictions_by_algorithm,
+    test_ids,
+    random_forest_model=None,
+    feature_names=None,
+    output_dir=None,
+):
+    """Ruaj rezultatet aktuale dhe një kopje historike të çdo ekzekutimi."""
+    output_dir = Path(output_dir) if output_dir else Path("results")
     confusion_dir = output_dir / "confusion_matrices"
     confusion_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Tabela e krahasimit te algoritmeve.
     results.to_csv(output_dir / "metrics.csv", index=False, encoding="utf-8-sig")
 
-    # 2. Nje confusion matrix per secilin algoritëm.
-    for algorithm_name, predictions in predictions_by_algorithm.items():
+    # Matricat kanë gjithmonë të njëjtin rend: B pastaj M.
+    for name, predictions in predictions_by_algorithm.items():
         matrix = confusion_matrix(y_test, predictions, labels=["B", "M"])
-
-        plt.figure(figsize=(6, 5))
+        fig, ax = plt.subplots(figsize=(6, 5))
         sns.heatmap(
-            matrix,
-            annot=True,
-            fmt="d",
-            cmap="Blues",
+            matrix, annot=True, fmt="d", cmap="Blues",
             xticklabels=["Beninj (B)", "Malinj (M)"],
-            yticklabels=["Beninj (B)", "Malinj (M)"]
+            yticklabels=["Beninj (B)", "Malinj (M)"], ax=ax,
         )
-        plt.title(f"Confusion Matrix - {algorithm_name}")
-        plt.xlabel("Diagnoza e parashikuar")
-        plt.ylabel("Diagnoza reale")
-        plt.tight_layout()
+        ax.set(
+            title=f"Confusion Matrix – {name}",
+            xlabel="Diagnoza e parashikuar",
+            ylabel="Diagnoza reale",
+        )
+        fig.tight_layout()
+        filename = name.lower().replace(" ", "_") + ".png"
+        fig.savefig(confusion_dir / filename, dpi=250, bbox_inches="tight")
+        plt.close(fig)
 
-        filename = algorithm_name.lower().replace(" ", "_") + ".png"
-        plt.savefig(confusion_dir / filename, dpi=300, bbox_inches="tight")
-        plt.close()
+    if random_forest_model is not None and feature_names is not None:
+        importance = pd.DataFrame({
+            "Karakteristika": list(feature_names),
+            "Rëndësia": random_forest_model.feature_importances_,
+        }).nlargest(15, "Rëndësia").sort_values("Rëndësia")
+        fig, ax = plt.subplots(figsize=(10, 7))
+        ax.barh(importance["Karakteristika"], importance["Rëndësia"])
+        ax.set(title="15 karakteristikat më të rëndësishme – Random Forest",
+               xlabel="Rëndësia", ylabel="Karakteristika")
+        fig.tight_layout()
+        fig.savefig(output_dir / "feature_importance.png", dpi=250,
+                    bbox_inches="tight")
+        plt.close(fig)
+        importance.to_csv(output_dir / "feature_importance.csv",
+                          index=False, encoding="utf-8-sig")
 
-    # 3. Grafiku i 15 karakteristikave me te rendesishme te Random Forest.
-    importance_df = pd.DataFrame({
-        "Karakteristika": list(feature_names),
-        "Rendesia": random_forest_model.feature_importances_
-    }).sort_values("Rendesia", ascending=False).head(15)
-
-    importance_df = importance_df.sort_values("Rendesia", ascending=True)
-
-    plt.figure(figsize=(10, 7))
-    plt.barh(importance_df["Karakteristika"], importance_df["Rendesia"])
-    plt.title("15 karakteristikat me te rendesishme - Random Forest")
-    plt.xlabel("Rendesia e karakteristikes")
-    plt.ylabel("Karakteristika")
-    plt.tight_layout()
-    plt.savefig(output_dir / "feature_importance.png", dpi=300, bbox_inches="tight")
-    plt.close()
-
-    # 4. Ruajtja e mostrave ku te pakten nje algoritëm ka gabuar.
-    errors_df = pd.DataFrame({
+    errors = pd.DataFrame({
         "ID": list(test_ids),
-        "Diagnoza_reale": list(y_test)
+        "Diagnoza_reale": list(y_test),
     })
-
     error_columns = []
+    false_negative_frames = []
 
-    for algorithm_name, predictions in predictions_by_algorithm.items():
-        prediction_column = algorithm_name.replace(" ", "_") + "_parashikimi"
-        error_column = algorithm_name.replace(" ", "_") + "_gabim"
-
-        errors_df[prediction_column] = list(predictions)
-        errors_df[error_column] = (
-            errors_df["Diagnoza_reale"] != errors_df[prediction_column]
-        )
+    for name, predictions in predictions_by_algorithm.items():
+        safe_name = name.replace(" ", "_")
+        prediction_column = f"{safe_name}_parashikimi"
+        error_column = f"{safe_name}_gabim"
+        errors[prediction_column] = list(predictions)
+        errors[error_column] = errors["Diagnoza_reale"] != errors[prediction_column]
         error_columns.append(error_column)
 
-    errors_df["Algoritmet_qe_gabuan"] = errors_df.apply(
+        # False Negative: diagnoza reale M, por modeli parashikon B.
+        fn_mask = (errors["Diagnoza_reale"] == "M") & (errors[prediction_column] == "B")
+        if fn_mask.any():
+            fn = errors.loc[fn_mask, ["ID", "Diagnoza_reale", prediction_column]].copy()
+            fn.insert(2, "Algoritmi", name)
+            false_negative_frames.append(fn)
+
+    errors["Algoritmet_qe_gabuan"] = errors.apply(
         lambda row: ", ".join(
-            algorithm_name
-            for algorithm_name, error_column in zip(
-                predictions_by_algorithm.keys(), error_columns
-            )
-            if row[error_column]
+            name for name, column in zip(predictions_by_algorithm, error_columns)
+            if row[column]
         ),
-        axis=1
+        axis=1,
     )
-
-    misclassified_df = errors_df[errors_df[error_columns].any(axis=1)].copy()
-    misclassified_df.to_csv(
+    errors.loc[errors[error_columns].any(axis=1)].to_csv(
         output_dir / "misclassified_samples.csv",
-        index=False,
-        encoding="utf-8-sig"
+        index=False, encoding="utf-8-sig",
     )
 
-    # 5. Arkivimi i ketij ekzekutimi pa humbur rezultatet e meparshme.
-    # Skedaret ne results/ mbeten gjithmone versioni me i fundit.
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    history_dir = output_dir / "history" / f"run_{timestamp}"
-    history_confusion_dir = history_dir / "confusion_matrices"
-    history_confusion_dir.mkdir(parents=True, exist_ok=True)
+    false_negatives = (
+        pd.concat(false_negative_frames, ignore_index=True)
+        if false_negative_frames
+        else pd.DataFrame(columns=["ID", "Diagnoza_reale", "Algoritmi", "parashikimi"])
+    )
+    false_negatives.to_csv(
+        output_dir / "false_negative_malignant.csv",
+        index=False, encoding="utf-8-sig",
+    )
 
-    shutil.copy2(output_dir / "metrics.csv", history_dir / "metrics.csv")
-    shutil.copy2(output_dir / "feature_importance.png", history_dir / "feature_importance.png")
-    shutil.copy2(output_dir / "misclassified_samples.csv", history_dir / "misclassified_samples.csv")
+    # Arkivi ruan çdo rezultat; timestamp me mikrosekonda shmang përplasjet.
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+    history_dir = output_dir / "history" / f"run_{timestamp}"
+    history_confusion = history_dir / "confusion_matrices"
+    history_confusion.mkdir(parents=True, exist_ok=True)
+
+    for filename in [
+        "metrics.csv", "misclassified_samples.csv",
+        "false_negative_malignant.csv",
+    ]:
+        source = output_dir / filename
+        if source.exists():
+            shutil.copy2(source, history_dir / filename)
+
+    for filename in [
+        "descriptive_statistics.csv", "class_means.csv",
+        "diagnosis_distribution.png", "radius_mean_by_diagnosis.png",
+        "area_mean_by_diagnosis.png", "correlation_matrix.png",
+        "accuracy_comparison.png", "malignant_metrics.png",
+        "macro_f1_comparison.png", "oner_rules.png", "decision_tree.png",
+        "feature_importance.png", "feature_importance.csv",
+    ]:
+        source = output_dir / filename
+        if source.exists():
+            shutil.copy2(source, history_dir / filename)
 
     for image_path in confusion_dir.glob("*.png"):
-        shutil.copy2(image_path, history_confusion_dir / image_path.name)
+        shutil.copy2(image_path, history_confusion / image_path.name)
 
-    print("\n========== REZULTATET U RUAJTEN ==========")
-    print(f"Rezultatet e fundit: {output_dir.resolve()}")
-    print(f"Arkivi i ketij ekzekutimi: {history_dir.resolve()}")
-    print(f"Mostra me te pakten nje gabim: {len(misclassified_df)}")
-    print("U ruajten metrikat, 5 confusion matrices, feature importance dhe gabimet.")
+    print("\n========== REZULTATET U RUAJTËN ==========")
+    print(f"Rezultatet aktuale: {output_dir.resolve()}")
+    print(f"Arkivi: {history_dir.resolve()}")
+    print(f"Mostra me të paktën një gabim: {int(errors[error_columns].any(axis=1).sum())}")
+    print(f"False Negatives (M → B), sipas të gjitha modeleve: {len(false_negatives)}")
