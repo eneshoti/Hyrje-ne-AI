@@ -31,6 +31,7 @@ from models.oner import train_one_r
 
 # Importimi i funksionit Naive Bayes nga folderi models
 from models.naive_bayes import train_naive_bayes
+from models.random_forest import train_random_forest
 
 
 # ==========================================
@@ -206,22 +207,38 @@ nb_model, nb_predictions = train_naive_bayes(
 
 
 # ==========================================
-# 9. KRAHASIMI I ACCURACY
+# 9. ALGORITMI RANDOM FOREST
+# ==========================================
+
+# Ekzekutimi i Random Forest nga skedari models/random_forest.py
+# Parametrat zgjidhen me 5-Fold CV vetem ne Train set.
+rf_model, rf_predictions = train_random_forest(
+    X_train,
+    X_test,
+    y_train,
+    y_test
+)
+
+
+# ==========================================
+# 10. KRAHASIMI I ACCURACY
 # ==========================================
 
 # Llogaritja e saktesise per secilin algoritëm
 knn_accuracy = accuracy_score(y_test, knn_predictions)
 oner_accuracy = accuracy_score(y_test, oner_predictions)
 nb_accuracy = accuracy_score(y_test, nb_predictions)
+rf_accuracy = accuracy_score(y_test, rf_predictions)
 
 # Emrat e algoritmeve
-algorithms = ["KNN", "OneR", "Naive Bayes"]
+algorithms = ["KNN", "OneR", "Naive Bayes", "Random Forest"]
 
 # Rezultatet e saktesise ne perqindje
 accuracies = [
     knn_accuracy * 100,
     oner_accuracy * 100,
-    nb_accuracy * 100
+    nb_accuracy * 100,
+    rf_accuracy * 100
 ]
 
 # Krijimi i grafikut te krahasimit
@@ -229,7 +246,7 @@ plt.figure(figsize=(9, 5))
 bars = plt.bar(algorithms, accuracies)
 
 # Vendosja e titullit dhe emrave te boshteve
-plt.title("Krahasimi i Accuracy per tre algoritmet")
+plt.title("Krahasimi i Accuracy per kater algoritmet")
 plt.xlabel("Algoritmet")
 plt.ylabel("Accuracy (%)")
 plt.ylim(0, 100)
@@ -250,7 +267,7 @@ plt.show()
 
 
 # ==========================================
-# 10. CONFUSION MATRIX PER KNN
+# 11. CONFUSION MATRIX PER KNN
 # ==========================================
 
 # Llogaritja e matrices se konfuzionit per KNN
@@ -282,7 +299,7 @@ plt.show()
 
 
 # ==========================================
-# 11. CONFUSION MATRIX PER ONER
+# 12. CONFUSION MATRIX PER ONER
 # ==========================================
 
 # Llogaritja e matrices se konfuzionit per OneR
@@ -314,7 +331,7 @@ plt.show()
 
 
 # ==========================================
-# 12. CONFUSION MATRIX PER NAIVE BAYES
+# 13. CONFUSION MATRIX PER NAIVE BAYES
 # ==========================================
 
 # Llogaritja e matrices se konfuzionit per Naive Bayes
@@ -346,14 +363,41 @@ plt.show()
 
 
 # ==========================================
-# 13. KRAHASIMI I METRIKAVE PER TE DY KLASAT
+# 14. CONFUSION MATRIX PER RANDOM FOREST
+
+# Llogaritja e matrices se konfuzionit per Random Forest
+rf_cm = confusion_matrix(
+    y_test,
+    rf_predictions,
+    labels=["B", "M"]
+)
+
+plt.figure(figsize=(7, 5))
+sns.heatmap(
+    rf_cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues",
+    xticklabels=["Beninj (B)", "Malinj (M)"],
+    yticklabels=["Beninj (B)", "Malinj (M)"]
+)
+plt.title("Confusion Matrix - Random Forest")
+plt.xlabel("Diagnoza e parashikuar")
+plt.ylabel("Diagnoza reale")
+plt.tight_layout()
+plt.show()
+
+
+# ==========================================
+# 15. KRAHASIMI I METRIKAVE PER TE DY KLASAT
 # ==========================================
 
 # Ruajtja e parashikimeve sipas algoritmit.
 predictions_by_algorithm = {
     "KNN": knn_predictions,
     "OneR": oner_predictions,
-    "Naive Bayes": nb_predictions
+    "Naive Bayes": nb_predictions,
+    "Random Forest": rf_predictions
 }
 
 # Llogaritja e metrikave veçmas per klasat B dhe M.
@@ -448,7 +492,7 @@ plt.show()
 
 
 # ==========================================
-# 14. VIZUALIZIMI I RREGULLAVE ONER
+# 16. VIZUALIZIMI I RREGULLAVE ONER
 # ==========================================
 
 # Marrja e intervaleve te karakteristikes me te mire
@@ -501,7 +545,7 @@ plt.show()
 
 
 # ==========================================
-# 15. PERMBLEDHJA E REZULTATEVE
+# 17. PERMBLEDHJA E REZULTATEVE
 # ==========================================
 
 # Tabela perfundimtare perfshin te dy klasat (B dhe M).
