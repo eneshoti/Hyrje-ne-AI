@@ -1,6 +1,8 @@
-"""Nderfaqe Streamlit per demonstrimin akademik te Breast Cancer Wisconsin."""
+"""Dashboard interaktiv per projektin Breast Cancer Wisconsin."""
 
-import numpy as np
+from pathlib import Path
+import random
+
 import pandas as pd
 import streamlit as st
 from sklearn.model_selection import train_test_split
@@ -11,262 +13,312 @@ from models.knn import run_knn
 from models.naive_bayes import train_naive_bayes
 from models.oner import _predict_with_rules, train_one_r
 from models.random_forest import train_random_forest
+from utils.education import ALGORITHMS, CHART_EXPLANATIONS, describe_feature
 from utils.prediction import build_feature_frame
 
+ROOT = Path(__file__).resolve().parent
+RESULTS = ROOT / "results"
+FEATURES = [column for column in COLUMNS if column not in {"ID", "Diagnosis"}]
+SEED = 42
+
 st.set_page_config(
-    page_title="Breast Cancer ML | AAB",
+    page_title="Breast Cancer AI Research Lab",
     page_icon=":microscope:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-FEATURES = [column for column in COLUMNS if column not in {"ID", "Diagnosis"}]
-TRANSLATIONS = {
-    "Radius": "Rrezja",
-    "Texture": "Tekstura",
-    "Perimeter": "Perimetri",
-    "Area": "Siperfaqja",
-    "Smoothness": "Butesia e konturit",
-    "Compactness": "Kompaktesia",
-    "Concavity": "Konkaviteti",
-    "Concave_Points": "Pikat konkave",
-    "Symmetry": "Simetria",
-    "Fractal_Dimension": "Dimensioni fraktal",
-}
 
-
-@st.cache_resource(show_spinner="Po trajnohen modelet ML per here te pare...")
-def load_trained_models():
-    """Trajnon modelet me ndarjen dhe seed-in e njejte te eksperimentit akademik."""
+@st.cache_resource(show_spinner="Po trajnohen modelet per here te pare...")
+def load_lab():
+    """Trajnon modelet me ndarjen fikse dhe kthen mostrat e Test Set."""
     data = load_dataset()
     X = data[FEATURES]
     y = data["Diagnosis"]
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+        X, y, test_size=0.2, random_state=SEED, stratify=y
     )
 
     models = {}
-    test_predictions = {}
+    predictions = {}
+    models["KNN"], predictions["KNN"] = run_knn(
+        X_train, X_test, y_train, y_test
+    )
+    models["OneR"], one_r_feature, predictions["OneR"] = train_one_r(
+        X_train, X_test, y_train, y_test
+    )
+    models["Naive Bayes"], predictions["Naive Bayes"] = train_naive_bayes(
+        X_train, X_test, y_train, y_test
+    )
+    models["Decision Tree"], predictions["Decision Tree"] = train_decision_tree(
+        X_train, X_test, y_train, y_test
+    )
+    models["Random Forest"], predictions["Random Forest"] = train_random_forest(
+        X_train, X_test, y_train, y_test
+    )
 
-    models["KNN"], test_predictions["KNN"] = run_knn(
-        X_train, X_test, y_train, y_test
-    )
-    models["OneR"], _, test_predictions["OneR"] = train_one_r(
-        X_train, X_test, y_train, y_test
-    )
-    models["Naive Bayes"], test_predictions["Naive Bayes"] = train_naive_bayes(
-        X_train, X_test, y_train, y_test
-    )
-    models["Decision Tree"], test_predictions["Decision Tree"] = train_decision_tree(
-        X_train, X_test, y_train, y_test
-    )
-    models["Random Forest"], test_predictions["Random Forest"] = train_random_forest(
-        X_train, X_test, y_train, y_test
-    )
+    metrics = build_metrics(y_test, predictions, models)
+    test_rows = data.loc[X_test.index].reset_index(drop=True)
+    test_features = X_test.reset_index(drop=True)
+    test_labels = y_test.reset_index(drop=True)
 
-    evaluation = build_metrics(y_test, test_predictions, models)
-    return data, models, evaluation
+    return data, models, metrics, test_rows, test_features, test_labels, one_r_feature
 
 
-def predict_one(models, row):
-    """Kthen parashikimin e secilit model per nje moster."""
+def predict_sample(models, one_r_feature, sample):
+    """Kthen parashikimet e pese modeleve per nje moster te vetme."""
     predictions = {
-        "Random Forest": str(models["Random Forest"].predict(row)[0]),
-        "KNN": str(models["KNN"].predict(row)[0]),
-        "Naive Bayes": str(models["Naive Bayes"].predict(row)[0]),
-        "Decision Tree": str(models["Decision Tree"].predict(row)[0]),
+        "KNN": str(models["KNN"].predict(sample)[0]),
+        "Naive Bayes": str(models["Naive Bayes"].predict(sample)[0]),
+        "Decision Tree": str(models["Decision Tree"].predict(sample)[0]),
+        "Random Forest": str(models["Random Forest"].predict(sample)[0]),
     }
     one_r = models["OneR"]
-    bins = one_r["discretizer"].transform(
-        row[[next(
-            feature for feature in FEATURES
-            if feature == one_r["discretizer"].feature_names_in_[0]
-        )]]
-    ).astype(int).ravel()
+    bins = one_r["discretizer"].transform(sample[[one_r_feature]]).astype(int).ravel()
     predictions["OneR"] = str(
         _predict_with_rules(bins, one_r["rules"], one_r["default_class"])[0]
     )
     return predictions
 
 
-def readable_feature_name(feature):
-    parts = feature.rsplit("_", 1)
-    base = TRANSLATIONS.get(parts[0], parts[0].replace("_", " "))
-    suffix = parts[1] if len(parts) == 2 else ""
-    suffix_label = {
-        "Mean": "Mesatarja",
-        "SE": "Gabimi standard",
-        "Worst": "Vlerat me te medha",
-    }.get(suffix, suffix)
-    return f"{base} — {suffix_label}" if suffix_label else base
+def show_chart(filename, title):
+    """Shfaq vetem grafik ekzistues dhe shpjegimin perkates."""
+    path = RESULTS / filename
+    if not path.exists():
+        st.caption(f"Grafiku {filename} nuk eshte krijuar ende. Ekzekuto python main.py.")
+        return
+    st.image(str(path), caption=title, use_container_width=True)
+    explanation = CHART_EXPLANATIONS.get(filename)
+    if explanation:
+        st.info(explanation)
 
 
-st.title("Breast Cancer Wisconsin")
-st.subheader("Aplikacion demonstrues i klasifikimit me Machine Learning")
-st.markdown(
-    "Plotëso 30 matjet numerike të mostrës qelizore për të parë si e klasifikojnë "
-    "mostrën modelet e trajnuara në dataset-in Wisconsin."
-)
+st.title("Breast Cancer AI Research Lab")
+st.caption("Eksplorim i dataset-it, Machine Learning dhe interpretim i rezultateve")
 st.warning(
-    "**Vetëm për qëllime akademike.** Ky aplikacion nuk është pajisje mjekësore, "
-    "nuk vendos diagnozë dhe nuk duhet të përdoret për vendime klinike. "
-    "Rezultati është parashikim algoritmik mbi një dataset kërkimor."
+    "**Projekt edukativ, jo mjet diagnostikues.** Modeli nuk zëvendëson mjekun "
+    "dhe rezultatet nuk duhet të përdoren për vendime klinike."
 )
 
 with st.sidebar:
-    st.header("Rreth aplikacionit")
-    st.write("**Dataset:** Breast Cancer Wisconsin (Diagnostic)")
-    st.write("**Modelet:** Random Forest, KNN, Naive Bayes, Decision Tree dhe OneR")
-    st.write("**Hyrja:** 30 karakteristika numerike të nxjerra nga imazhi FNA.")
-    st.caption(
-        "Mos vendos emra, numra personalë, ID pacientësh ose të dhëna të tjera "
-        "identifikuese. Aplikacioni nuk ka nevojë për to."
+    st.header("Navigimi")
+    page = st.radio(
+        "Zgjidh seksionin",
+        [
+            "Përmbledhje",
+            "Mëso dhe kupto",
+            "Eksploro dataset-in",
+            "Krahaso modelet",
+            "Laboratori i testimit",
+            "Analiza e gabimeve",
+        ],
     )
+    st.divider()
+    st.caption("Dataset: Breast Cancer Wisconsin (Diagnostic)")
+    st.caption("Train/Test: 80% / 20% | Stratified | Seed 42")
 
 try:
-    with st.spinner("Duke përgatitur modelet..."):
-        data, models, evaluation = load_trained_models()
+    with st.spinner("Po përgatitet eksperimenti dhe Test Set..."):
+        data, models, metrics, test_rows, test_features, test_labels, one_r_feature = load_lab()
 except Exception as exc:
     st.error(f"Modelet nuk mund të ngarkoheshin: {exc}")
     st.stop()
 
-st.success("Modelet u përgatitën. Trajnimi ruhet në cache gjatë sesionit të aplikacionit.")
+if page == "Përmbledhje":
+    st.header("Përmbledhje e projektit")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Mostra", f"{len(data):,}")
+    c2.metric("Karakteristika", len(FEATURES))
+    c3.metric("Beninje (B)", int((data["Diagnosis"] == "B").sum()))
+    c4.metric("Malinje (M)", int((data["Diagnosis"] == "M").sum()))
 
-st.header("1. Të dhënat e mostrës")
-st.info(
-    "Këto nuk janë fusha si mosha, pesha apo simptomat. Janë matje numerike "
-    "të bërthamave qelizore të nxjerra nga imazhe FNA. Duhet të përdoren vlera "
-    "të prodhuara nga i njëjti proces matjeje si dataset-i."
-)
-
-with st.form("sample_features_form"):
-    st.caption(
-        "Vlerat fillestare janë medianat e dataset-it dhe shërbejnë vetëm si shembull. "
-        "Ndryshoji me matjet e mostrës që dëshiron të testosh."
+    st.subheader("Qëllimi")
+    st.write(
+        "Projekti krahason pesë algoritme për të studiuar nëse matjet numerike "
+        "të bërthamave qelizore ndihmojnë në dallimin e mostrave me etiketë B dhe M."
     )
-    input_values = {}
-    groups = [
-        ("Mesataret (Mean)", [f for f in FEATURES if f.endswith("_Mean")]),
-        ("Gabimet standarde (SE)", [f for f in FEATURES if f.endswith("_SE")]),
-        ("Vlerat më të mëdha (Worst)", [f for f in FEATURES if f.endswith("_Worst")]),
-    ]
-    group_columns = st.columns(3)
-    for group_column, (group_title, group_features) in zip(group_columns, groups):
-        with group_column:
-            st.markdown(f"**{group_title}**")
-            for feature in group_features:
-                default_value = float(data[feature].median())
-                input_values[feature] = st.number_input(
-                    readable_feature_name(feature),
-                    min_value=0.0,
-                    value=default_value,
-                    step=0.0001,
-                    format="%.6f",
-                    key=f"feature_{feature}",
-                    help=f"Emri teknik: {feature}",
-                )
-    submitted = st.form_submit_button(
-        "Analizo mostrën",
-        type="primary",
-        use_container_width=True,
-    )
-
-if submitted:
-    try:
-        sample = build_feature_frame(input_values, FEATURES)
-    except (TypeError, ValueError) as exc:
-        st.error(f"Të dhënat nuk janë të vlefshme: {exc}")
-        st.stop()
-
-    out_of_range = [
-        feature for feature in FEATURES
-        if (
-            sample.iloc[0][feature] < data[feature].min()
-            or sample.iloc[0][feature] > data[feature].max()
-        )
-    ]
-    if out_of_range:
-        st.warning(
-            f"{len(out_of_range)} matje janë jashtë intervalit të vërejtur në dataset. "
-            "Modeli prapë jep parashikim, por besueshmëria mund të jetë më e ulët."
-        )
-
-    predictions = predict_one(models, sample)
-    primary = predictions["Random Forest"]
-
-    st.header("2. Rezultati i modeleve")
-    if primary == "M":
-        st.warning(
-            "**Random Forest e klasifikon këtë mostër si Malinje (M).** "
-            "Ky është vetëm rezultat algoritmik, jo diagnozë mjekësore."
-        )
-    else:
-        st.success(
-            "**Random Forest e klasifikon këtë mostër si Beninje (B).** "
-            "Ky rezultat nuk përjashton sëmundje dhe nuk është diagnozë mjekësore."
-        )
-
-    result_rows = [
-        {
-            "Algoritmi": name,
-            "Parashikimi": (
-                "Beninje (B)" if label == "B" else "Malinje (M)"
-            ),
-        }
-        for name, label in predictions.items()
-    ]
-    st.dataframe(pd.DataFrame(result_rows), hide_index=True, use_container_width=True)
-
-    malignant_votes = sum(value == "M" for value in predictions.values())
-    st.metric("Modele që parashikuan M", f"{malignant_votes} / {len(predictions)}")
-    st.caption(
-        "Numri i modeleve që bien dakord nuk është probabilitet dhe nuk tregon "
-        "shkallën e sigurisë klinike."
-    )
-
-st.divider()
-st.header("3. Performanca e modeleve në Test Set")
-st.caption(
-    "Këto janë rezultatet e vlerësimit të modeleve në ndarjen fikse 20% Test, "
-    "jo rezultatet e mostrës që plotësove."
-)
-metric_columns = st.columns(3)
-best_row = evaluation.iloc[0]
-metric_columns[0].metric("Modeli me Macro F1 më të lartë", best_row["Algoritmi"])
-metric_columns[1].metric("Macro F1", f"{best_row['Macro F1 (%)']:.2f}%")
-rf_row = evaluation.loc[evaluation["Algoritmi"] == "Random Forest"].iloc[0]
-metric_columns[2].metric("Random Forest Accuracy", f"{rf_row['Accuracy (%)']:.2f}%")
-
-st.dataframe(
-    evaluation[
-        [
-            "Algoritmi",
-            "Accuracy (%)",
-            "Macro F1 (%)",
-            "Recall (M) (%)",
-            "False Positives",
-            "False Negatives",
-        ]
-    ],
-    hide_index=True,
-    use_container_width=True,
-)
-st.bar_chart(evaluation.set_index("Algoritmi")[["Macro F1 (%)"]])
-
-with st.expander("Çfarë nënkuptojnë matjet?"):
+    st.subheader("Metodologjia")
     st.markdown(
-        """
-        - **Mean:** mesatarja e matjeve të karakteristikës.
-        - **SE:** gabimi standard i matjes.
-        - **Worst:** mesatarja e tre vlerave më të mëdha për karakteristikën.
-        - **B:** klasë beninje në dataset.
-        - **M:** klasë malinje në dataset.
-
-        Aplikacioni nuk ruan historik pacientësh apo të dhëna të futura në databazë.
-        Përdor vetëm vlerat në memorie për parashikimin aktual.
-        """
+        "- Ndarje Train/Test: 80% / 20%, stratified, random_state=42.\n"
+        "- Optimizimi dhe përzgjedhja kryhen vetëm në Train Set.\n"
+        "- Përdoret Stratified 5-Fold Cross Validation sipas konfigurimit të secilit model.\n"
+        "- Test Set ruhet për vlerësimin përfundimtar dhe demonstrimin e mostrave të papara."
     )
+    st.subheader("Rezultatet në Test Set")
+    st.dataframe(metrics, use_container_width=True, hide_index=True)
 
-st.caption(
-    "Projekt akademik — Breast Cancer Wisconsin (Diagnostic), UCI Machine Learning Repository."
-)
+elif page == "Mëso dhe kupto":
+    st.header("Mëso dhe kupto")
+    st.subheader("Çfarë janë tumoret beninje dhe malinje?")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("### Beninj (B)")
+        st.write(
+            "Tumori beninj nuk është kancer. Zakonisht nuk invadon indet përreth "
+            "dhe nuk përhapet në pjesë të tjera të trupit. Disa tumore beninje "
+            "mund të kërkojnë kontroll ose trajtim mjekësor."
+        )
+    with right:
+        st.markdown("### Malinj (M)")
+        st.write(
+            "Tumori malinj është kancer. Mund të invadojë indet përreth dhe, "
+            "në disa raste, të përhapet në pjesë të tjera të trupit (metastazë)."
+        )
+    st.info("Në dataset: B = Benign (beninj); M = Malignant (malinj).")
+
+    st.divider()
+    st.subheader("Si funksionojnë algoritmet?")
+    for name, details in ALGORITHMS.items():
+        with st.expander(name):
+            st.write("**Çfarë është?** " + details["what"])
+            st.write("**Si funksionon në këtë projekt?** " + details["how"])
+            st.write("**Përparësi:** " + details["strength"])
+            st.write("**Kufizim:** " + details["limit"])
+
+    st.divider()
+    st.subheader("30 karakteristikat e dataset-it")
+    st.write(
+        "Dataset-i ka 10 karakteristika bazë, secila e paraqitur në tri forma, "
+        "pra gjithsej 30 karakteristika numerike."
+    )
+    st.markdown(
+        "- **Mean:** mesatarja e matjeve të karakteristikës.\n"
+        "- **SE:** gabimi standard i matjes së karakteristikës.\n"
+        "- **Worst:** mesatarja e tre vlerave më të mëdha të karakteristikës."
+    )
+    for feature in FEATURES:
+        details = describe_feature(feature)
+        with st.expander(details["name"]):
+            st.write("**Çfarë mat?** " + details["base"])
+            st.write("**Forma e matjes:** " + details["variant"])
+
+elif page == "Eksploro dataset-in":
+    st.header("Eksploro dataset-in")
+    st.write(
+        "Dataset-i përmban 569 mostra. ID identifikon mostrën; Diagnosis është "
+        "etiketa reale B ose M. ID dhe Diagnosis nuk përdoren si karakteristika hyrëse."
+    )
+    st.dataframe(data.head(15), use_container_width=True, hide_index=True)
+    st.subheader("Grafikët ekzistues të analizës së të dhënave")
+    charts = [
+        ("Shpërndarja e diagnozave", "diagnosis_distribution.png"),
+        ("Radius Mean sipas diagnozës", "radius_mean_by_diagnosis.png"),
+        ("Area Mean sipas diagnozës", "area_mean_by_diagnosis.png"),
+        ("Concave Points Mean sipas diagnozës", "concave_points_mean_by_diagnosis.png"),
+        ("Perimeter Worst sipas diagnozës", "perimeter_worst_by_diagnosis.png"),
+        ("Matrica e korrelacionit", "correlation_matrix.png"),
+    ]
+    for title, filename in charts:
+        with st.expander(title):
+            show_chart(filename, title)
+
+elif page == "Krahaso modelet":
+    st.header("Krahaso modelet")
+    st.write(
+        "Të gjitha modelet vlerësohen në të njëjtin Test Set. Mos e interpreto "
+        "Accuracy të vetme: shiko edhe Macro F1 dhe Recall(M), sidomos për gabimet FN."
+    )
+    st.dataframe(metrics, use_container_width=True, hide_index=True)
+    for title, filename in [
+        ("Krahasimi i Accuracy", "accuracy_comparison.png"),
+        ("Krahasimi i Macro F1", "macro_f1_comparison.png"),
+        ("Metrikat për klasën malinje", "malignant_metrics.png"),
+    ]:
+        with st.expander(title):
+            show_chart(filename, title)
+    with st.expander("Rëndësia e karakteristikave në Random Forest"):
+        show_chart("feature_importance.png", "Rëndësia e karakteristikave")
+    with st.expander("Struktura e Decision Tree"):
+        show_chart("decision_tree.png", "Pema e vendimmarrjes")
+
+elif page == "Laboratori i testimit":
+    st.header("Laboratori i testimit")
+    st.write(
+        "Nuk ke nevojë të plotësosh 30 fusha. Zgjidh një mostër nga Test Set; "
+        "vlerat merren automatikisht nga dataset-i."
+    )
+    ids = test_rows["ID"].astype(str).tolist()
+    if "selected_test_id" not in st.session_state or st.session_state["selected_test_id"] not in ids:
+        st.session_state["selected_test_id"] = ids[0]
+
+    if st.button("Zgjidh një mostër rastësisht"):
+        st.session_state["selected_test_id"] = random.choice(ids)
+
+    selected_id = st.selectbox(
+        "Zgjidh ID-në e mostrës së Test Set",
+        ids,
+        key="selected_test_id",
+    )
+    position = ids.index(selected_id)
+    sample_values = test_features.iloc[[position]]
+
+    st.caption(
+        "Mostrat vijnë nga ndarja e veçantë Test Set. Etiketa reale nuk shfaqet "
+        "derisa të ekzekutosh testimin."
+    )
+    with st.expander("Shfaq 30 karakteristikat e kësaj mostre", expanded=True):
+        feature_table = pd.DataFrame({
+            "Karakteristika": FEATURES,
+            "Vlera": [float(sample_values.iloc[0][name]) for name in FEATURES],
+        })
+        st.dataframe(feature_table, use_container_width=True, hide_index=True)
+
+    if st.button("Testo me të pesë algoritmet", type="primary"):
+        predictions = predict_sample(models, one_r_feature, sample_values)
+        true_label = str(test_labels.iloc[position])
+        st.subheader(f"Rezultatet për mostrën {selected_id}")
+        st.metric(
+            "Etiketa reale në dataset",
+            "Beninj (B)" if true_label == "B" else "Malinj (M)",
+        )
+        result_rows = []
+        for model_name, predicted in predictions.items():
+            result_rows.append({
+                "Algoritmi": model_name,
+                "Parashikimi": "Beninj (B)" if predicted == "B" else "Malinj (M)",
+                "Rezultati": "Saktë" if predicted == true_label else "Gabim",
+            })
+        st.dataframe(pd.DataFrame(result_rows), use_container_width=True, hide_index=True)
+        correct = sum(row["Rezultati"] == "Saktë" for row in result_rows)
+        st.metric("Modele që klasifikuan saktë", f"{correct}/5")
+        st.caption(
+            "Kjo mostër nuk është përdorur për trajnim. Demonstrimi është edukativ "
+            "dhe nuk përbën diagnozë mjekësore."
+        )
+
+elif page == "Analiza e gabimeve":
+    st.header("Analiza e gabimeve")
+    columns = [
+        "Algoritmi", "False Positives", "False Negatives",
+        "Precision (M) (%)", "Recall (M) (%)", "F1-Score (M) (%)",
+    ]
+    st.dataframe(metrics[columns], use_container_width=True, hide_index=True)
+    st.markdown(
+        "- **False Negative (FN):** mostra është realisht malinje (M), por modeli parashikon B.\n"
+        "- **False Positive (FP):** mostra është realisht beninje (B), por modeli parashikon M.\n"
+        "- **Recall(M):** pjesa e mostrave reale malinje që modeli identifikon."
+    )
+    st.warning(
+        "Në kontekst mjekësor, False Negative është gabim me rëndësi të veçantë. "
+        "Rezultatet këtu janë vetëm për studim akademik."
+    )
+    for model_name, filename in [
+        ("KNN", "knn.png"),
+        ("OneR", "oner.png"),
+        ("Naive Bayes", "naive_bayes.png"),
+        ("Decision Tree", "decision_tree.png"),
+        ("Random Forest", "random_forest.png"),
+    ]:
+        with st.expander(f"Confusion Matrix – {model_name}"):
+            path = RESULTS / "confusion_matrices" / filename
+            if path.exists():
+                st.image(str(path), use_container_width=True)
+                st.caption(
+                    "Rreshtat paraqesin klasën reale (B, M), kolonat klasën e parashikuar. "
+                    "Qelizat jashtë diagonales janë gabime."
+                )
+            else:
+                st.caption("Ekzekuto python main.py për të krijuar këtë grafik.")
+
+st.sidebar.divider()
+st.sidebar.caption("Breast Cancer Wisconsin (Diagnostic) | Projekt edukativ, jo mjet diagnostikues.")
