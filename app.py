@@ -255,19 +255,16 @@ st.bar_chart(evaluation.set_index("Algoritmi")[["Macro F1 (%)"]])
 
 with st.expander("Çfarë nënkuptojnë matjet?"):
     st.markdown(
-        "- **Mean:** mesatarja e matjeve të karakteristikës.
-"
-        "- **SE:** gabimi standard i matjes.
-"
-        "- **Worst:** mesatarja e tre vlerave më të mëdha për karakteristikën.
-"
-        "- **B:** klasë beninje në dataset.
-"
-        "- **M:** klasë malinje në dataset.
+        """
+        - **Mean:** mesatarja e matjeve të karakteristikës.
+        - **SE:** gabimi standard i matjes.
+        - **Worst:** mesatarja e tre vlerave më të mëdha për karakteristikën.
+        - **B:** klasë beninje në dataset.
+        - **M:** klasë malinje në dataset.
 
-"
-        "Aplikacioni nuk ruan historik pacientësh apo të dhëna të futura në databazë. "
-        "Përdor vetëm vlerat në memorie për parashikimin aktual."
+        Aplikacioni nuk ruan historik pacientësh apo të dhëna të futura në databazë.
+        Përdor vetëm vlerat në memorie për parashikimin aktual.
+        """
     )
 
 st.caption(
