@@ -75,3 +75,38 @@ def test_result_writer_saves_error_analysis(tmp_path):
     assert len(misclassified) == 1
     assert (tmp_path / "confusion_matrices" / "oner.png").is_file()
     assert len(list((tmp_path / "history").glob("run_*"))) == 1
+
+
+
+def test_one_r_reports_cv_mean_and_standard_deviation():
+    from models.oner import train_one_r
+
+    rng = np.random.default_rng(42)
+    y = np.array(["B", "M"] * 50)
+    signal = np.where(y == "M", 2.0, 0.0) + rng.normal(0, 0.25, size=100)
+    noise = rng.normal(size=100)
+    X = pd.DataFrame({"signal": signal, "noise": noise})
+    X_train, X_test = X.iloc[:80].copy(), X.iloc[80:].copy()
+    y_train, y_test = y[:80], y[80:]
+
+    model, feature, predictions = train_one_r(
+        X_train, X_test, y_train, y_test
+    )
+    assert feature in X.columns
+    assert len(predictions) == len(y_test)
+    assert model["cv_folds"] == 5
+    assert model["cv_f1_macro_std"] >= 0
+    assert model["cv_recall_b_std"] >= 0
+    assert model["cv_recall_m_std"] >= 0
+    assert model["recall_selected_cv_f1_macro_std"] >= 0
+    assert set(model["cv_feature_scores"]) == set(X.columns)
+    assert model["cv_tie_break"] == "first_feature_in_input_column_order"
+
+
+def test_one_r_rejects_invalid_bin_count():
+    from models.oner import train_one_r
+
+    X = pd.DataFrame({"feature": np.arange(20, dtype=float)})
+    y = np.array(["B", "M"] * 10)
+    with pytest.raises(ValueError, match="n_bins"):
+        train_one_r(X.iloc[:16], X.iloc[16:], y[:16], y[16:], n_bins=1)
