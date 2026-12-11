@@ -69,7 +69,8 @@ Hyrje-ne-AI/
 │   ├── decision_tree.py
 │   └── random_forest.py
 ├── utils/
-│   └── results.py
+│   ├── results.py
+│   └── prediction.py
 ├── results/
 │   ├── metrics.csv
 │   ├── descriptive_statistics.csv
@@ -84,9 +85,7 @@ Hyrje-ne-AI/
 │   └── history/
 ├── app.py                 # Nderfaqja interaktive Streamlit
 ├── main.py
-├── requirements.txt
-└── utils/
-    └── prediction.py      # Validimi i hyrjeve te aplikacionit
+└── requirements.txt
 ```
 
 ## Instalimi dhe ekzekutimi
