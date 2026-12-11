@@ -67,6 +67,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
 
     best_feature = None
     best_cv_f1_macro = -1.0
+    best_feature_cv_recall_b = 0.0
     best_feature_cv_recall_m = 0.0
     best_recall_feature = None
     best_cv_recall_m = -1.0
@@ -77,6 +78,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     # Secila karakteristike testohet veçmas.
     for feature in X_train.columns:
         fold_f1_scores = []
+        fold_recall_b_scores = []
         fold_recall_m_scores = []
 
         for train_indices, validation_indices in cv.split(X_train, y_train):
@@ -117,6 +119,14 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
                     zero_division=0
                 )
             )
+            fold_recall_b_scores.append(
+                recall_score(
+                    y_fold_validation,
+                    validation_predictions,
+                    pos_label="B",
+                    zero_division=0
+                )
+            )
             fold_recall_m_scores.append(
                 recall_score(
                     y_fold_validation,
@@ -127,16 +137,19 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
             )
 
         mean_cv_f1_macro = float(np.mean(fold_f1_scores))
+        mean_cv_recall_b = float(np.mean(fold_recall_b_scores))
         mean_cv_recall_m = float(np.mean(fold_recall_m_scores))
 
         print(
             f"{feature}: F1-macro CV = {mean_cv_f1_macro * 100:.2f}% | "
+            f"Recall(B) CV = {mean_cv_recall_b * 100:.2f}% | "
             f"Recall(M) CV = {mean_cv_recall_m * 100:.2f}%"
         )
 
         # Dy karakteristikat me te mira ruhen sipas dy kritereve.
         if mean_cv_f1_macro > best_cv_f1_macro:
             best_cv_f1_macro = mean_cv_f1_macro
+            best_feature_cv_recall_b = mean_cv_recall_b
             best_feature_cv_recall_m = mean_cv_recall_m
             best_feature = feature
 
@@ -173,6 +186,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
         "rules": final_rules,
         "default_class": default_class,
         "cv_f1_macro": best_cv_f1_macro,
+        "cv_recall_b": best_feature_cv_recall_b,
         "cv_recall_m": best_feature_cv_recall_m,
         "recall_selected_feature": best_recall_feature,
         "train_accuracy": train_accuracy,
@@ -224,6 +238,8 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
     print("\n========== REZULTATET ONE R ==========")
     print("Karakteristika e zgjedhur:", best_feature)
     print(f"F1-macro mesatare CV: {best_cv_f1_macro * 100:.2f}%")
+    print(f"Recall(B) mesatare CV per kete karakteristike: "
+          f"{best_feature_cv_recall_b * 100:.2f}%")
     print(f"Recall(M) mesatare CV per kete karakteristike: "
           f"{best_feature_cv_recall_m * 100:.2f}%")
     print(f"Accuracy ne Train (informuese): {train_accuracy * 100:.2f}%")
