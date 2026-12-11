@@ -1,0 +1,3 @@
+﻿Kriteri_i_perzgjedhjes,Karakteristika,CV_metric,Test_Accuracy,Test_Recall_M
+F1-macro,Concave_Points_Mean,0.9001622567037101,0.8947368421052632,0.9523809523809523
+Recall(M),Perimeter_Worst,0.9117647058823529,0.9385964912280702,0.9523809523809523

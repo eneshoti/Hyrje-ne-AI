@@ -1,23 +1,25 @@
-﻿ID,Diagnoza_reale,KNN_parashikimi,KNN_gabim,OneR_parashikimi,OneR_gabim,Naive_Bayes_parashikimi,Naive_Bayes_gabim,Decision_Tree_parashikimi,Decision_Tree_gabim,Random_Forest_parashikimi,Random_Forest_gabim,Algoritmet_qe_gabuan
-901303,B,B,False,M,True,B,False,M,True,B,False,"OneR, Decision Tree"
-862548,M,B,True,M,False,B,True,B,True,M,False,"KNN, Naive Bayes, Decision Tree"
-894329,B,B,False,M,True,B,False,B,False,B,False,OneR
-855138,M,M,False,M,False,B,True,M,False,M,False,Naive Bayes
-859983,M,B,True,M,False,B,True,B,True,B,True,"KNN, Naive Bayes, Decision Tree, Random Forest"
-8810158,B,M,True,M,True,B,False,B,False,B,False,"KNN, OneR"
-86135501,M,M,False,M,False,B,True,B,True,B,True,"Naive Bayes, Decision Tree, Random Forest"
-862717,M,M,False,B,True,B,True,B,True,M,False,"OneR, Naive Bayes, Decision Tree"
-915276,B,B,False,M,True,B,False,M,True,B,False,"OneR, Decision Tree"
-90291,M,B,True,M,False,B,True,B,True,B,True,"KNN, Naive Bayes, Decision Tree, Random Forest"
-86408,B,B,False,M,True,B,False,B,False,B,False,OneR
-84458202,M,M,False,M,False,M,False,B,True,M,False,Decision Tree
-868871,B,B,False,M,True,B,False,B,False,B,False,OneR
-918192,B,B,False,M,True,B,False,B,False,B,False,OneR
-843786,M,M,False,M,False,M,False,B,True,M,False,Decision Tree
-84358402,M,M,False,M,False,M,False,B,True,M,False,Decision Tree
-8911164,B,B,False,M,True,B,False,B,False,B,False,OneR
-8911670,M,B,True,M,False,M,False,M,False,M,False,KNN
-866458,B,B,False,M,True,B,False,B,False,M,True,"OneR, Random Forest"
-895633,M,B,True,M,False,M,False,M,False,M,False,KNN
-865432,B,B,False,M,True,B,False,B,False,B,False,OneR
-879523,M,B,True,B,True,B,True,M,False,M,False,"KNN, OneR, Naive Bayes"
+﻿ID,Diagnoza_reale,KNN_parashikimi,KNN_gabim,OneR_parashikimi,OneR_gabim,Naive_Bayes_parashikimi,Naive_Bayes_gabim,Decision_Tree_parashikimi,Decision_Tree_gabim,Random_Forest_parashikimi,Random_Forest_gabim,Numri_algoritmeve_qe_gabuan,Algoritmet_qe_gabuan
+901303,B,B,False,M,True,B,False,M,True,B,False,2,"OneR, Decision Tree"
+862548,M,B,True,M,False,B,True,M,False,M,False,2,"KNN, Naive Bayes"
+894329,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+855138,M,M,False,M,False,B,True,M,False,M,False,1,Naive Bayes
+9012568,B,B,False,B,False,B,False,M,True,B,False,1,Decision Tree
+859983,M,B,True,M,False,B,True,B,True,B,True,4,"KNN, Naive Bayes, Decision Tree, Random Forest"
+8810158,B,M,True,M,True,B,False,B,False,B,False,2,"KNN, OneR"
+86135501,M,M,False,M,False,B,True,B,True,B,True,3,"Naive Bayes, Decision Tree, Random Forest"
+862717,M,M,False,B,True,B,True,B,True,M,False,3,"OneR, Naive Bayes, Decision Tree"
+8511133,M,M,False,M,False,M,False,B,True,M,False,1,Decision Tree
+915276,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+90291,M,B,True,M,False,B,True,B,True,B,True,4,"KNN, Naive Bayes, Decision Tree, Random Forest"
+86408,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+868871,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+918192,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+843786,M,M,False,M,False,M,False,B,True,M,False,1,Decision Tree
+84358402,M,M,False,M,False,M,False,B,True,M,False,1,Decision Tree
+8911164,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+8911670,M,B,True,M,False,M,False,M,False,M,False,1,KNN
+866458,B,B,False,M,True,B,False,B,False,M,True,2,"OneR, Random Forest"
+909411,B,B,False,B,False,B,False,M,True,B,False,1,Decision Tree
+895633,M,B,True,M,False,M,False,M,False,M,False,1,KNN
+865432,B,B,False,M,True,B,False,B,False,B,False,1,OneR
+879523,M,B,True,B,True,B,True,M,False,M,False,3,"KNN, OneR, Naive Bayes"
