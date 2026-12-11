@@ -48,6 +48,7 @@ Skedari `results/false_negative_malignant.csv` liston çdo FN veçmas për algor
 ## Analiza statistikore dhe grafikët
 Ekzekutimi krijon:
 - Statistika përshkruese të 30 karakteristikave; mesatare, medianë dhe devijim standard sipas diagnozës.
+- Rezultatet e kërkimit të hiperparametrave të Decision Tree në `decision_tree_cv_results.csv`.
 - Shpërndarjen e klasave B/M.
 - Boxplot për Radius_Mean, Area_Mean, Concave_Points_Mean dhe Perimeter_Worst sipas diagnozës.
 - Matricën e korrelacionit të 30 karakteristikave.
@@ -75,6 +76,8 @@ Hyrje-ne-AI/
 │   ├── class_means.csv
 │   ├── class_descriptive_statistics.csv
 │   ├── oner_selection_comparison.csv
+│   ├── decision_tree_cv_results.csv
+│   ├── common_error_patterns.csv
 │   ├── false_negative_malignant.csv
 │   ├── misclassified_samples.csv
 │   ├── confusion_matrices/
