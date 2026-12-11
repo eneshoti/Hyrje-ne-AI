@@ -1,88 +1,56 @@
+"""K-Nearest Neighbors (KNN) me perzgjedhje te K permes Stratified 5-Fold CV."""
 
-# Importimi i StratifiedKFold per ndarjen e te dhenave ne 5 pjese
-# dhe cross_val_score per vleresimin e modelit
 from sklearn.model_selection import StratifiedKFold, cross_val_score
-
-# Importimi i StandardScaler per standardizimin e te dhenave
 from sklearn.preprocessing import StandardScaler
-
-# Importimi i algoritmit K-Nearest Neighbors
 from sklearn.neighbors import KNeighborsClassifier
-
-# Importimi i make_pipeline per kombinimin e standardizimit me algoritmin KNN
 from sklearn.pipeline import make_pipeline
-
-# Importimi i metrikave per vleresimin e rezultateve
-from sklearn.metrics import (
-    accuracy_score,          # Matja e saktesise se modelit
-    classification_report,   # Precision, Recall dhe F1-score
-    confusion_matrix         # Matrica e konfuzionit
-)
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
 
-# Funksioni qe ekzekuton algoritmin KNN
-# Merr si parametra te dhenat Train dhe Test
 def run_knn(X_train, X_test, y_train, y_test):
+    """Zgjedh K vetem me train set, trajnon modelin final dhe vlereson test set."""
 
-    # Krijimi i validimit me 5 ndarje
-    # shuffle=True per perzierjen e te dhenave
-    # random_state=42 per rezultate te riprodhueshme
-    cv = StratifiedKFold(
-        n_splits=5,
-        shuffle=True,
-        random_state=42
-    )
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    k_values = range(1, 32, 2)
+    cv_results = []
 
-    # Shfaqja e titullit te testimit
-    print("\n--- TESTIMI I VLERAVE K PER KNN ---")
+    print("\n========== KNN: PERZGJEDHJA AUTOMATIKE E K ==========")
+    print("Metoda: Stratified 5-Fold Cross Validation | Metrika: F1-macro")
 
-    # Testimi i vlerave tek te k nga 1 deri ne 31
-    for k in range(1, 32, 2):
-
-        # Krijimi i modelit me standardizim dhe KNN
-        model = make_pipeline(
+    for k in k_values:
+        candidate = make_pipeline(
             StandardScaler(),
             KNeighborsClassifier(n_neighbors=k)
         )
-
-        # Vleresimi i modelit duke perdorur validimin me 5 ndarje
-        # scoring="f1_macro" llogarit F1-score mesatar per te dy klasat
         scores = cross_val_score(
-            model,
-            X_train,
-            y_train,
-            cv=cv,
-            scoring="f1_macro"
+            candidate, X_train, y_train, cv=cv, scoring="f1_macro", n_jobs=-1
         )
+        mean_score = float(scores.mean())
+        cv_results.append((k, mean_score))
+        print(f"k={k:2d} | F1-macro CV: {mean_score:.4f} "
+              f"(+/- {scores.std():.4f})")
 
-        # Shfaqja e rezultatit mesatar per secilen vlere te k
-        print(f"k={k}, F1-macro mesatar: {scores.mean():.4f}")
+    # Ne rast barazimi, max() zgjedh vleren e pare te K ne rend rrites.
+    best_k, best_cv_score = max(cv_results, key=lambda item: item[1])
+    print(f"\nK i zgjedhur automatikisht: {best_k}")
+    print(f"F1-macro mesatar ne CV: {best_cv_score:.4f}")
 
-    # Krijimi i modelit final KNN me k=3
+    # Modeli final trajnohet ne te gjithe train set; test set nuk perdoret per tuning.
     knn_model = make_pipeline(
         StandardScaler(),
-        KNeighborsClassifier(n_neighbors=3)
+        KNeighborsClassifier(n_neighbors=best_k)
     )
-
-    # Trajnimi i modelit me te dhenat Train
     knn_model.fit(X_train, y_train)
-
-    # Parashikimi i diagnozave per te dhenat Test
     y_pred = knn_model.predict(X_test)
 
-    # Shfaqja e rezultateve perfundimtare
-    print("\n--- REZULTATET KNN ---")
-
-    # Llogaritja e saktesise se modelit
-    print("Accuracy:", accuracy_score(y_test, y_pred))
-
-    # Shfaqja e Precision, Recall, F1-score dhe metrikave te tjera
+    print("\n========== REZULTATET KNN NE TEST SET ==========")
+    print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}")
     print("\nClassification Report:")
-    print(classification_report(y_test, y_pred))
+    print(classification_report(
+        y_test, y_pred, labels=["B", "M"],
+        target_names=["Beninj (B)", "Malinj (M)"], zero_division=0
+    ))
+    print("Confusion Matrix (renditja B, M):")
+    print(confusion_matrix(y_test, y_pred, labels=["B", "M"]))
 
-    # Shfaqja e matricës se konfuzionit
-    print("\nConfusion Matrix:")
-    print(confusion_matrix(y_test, y_pred))
-
-    # Kthimi i modelit te trajnuar dhe parashikimeve ne main.py
     return knn_model, y_pred
