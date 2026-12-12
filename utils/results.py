@@ -79,10 +79,12 @@ def save_results(
         # False Negative: diagnoza reale M, por modeli parashikon B.
         fn_mask = (errors["Diagnoza_reale"] == "M") & (errors[prediction_column] == "B")
         if fn_mask.any():
-            fn = errors.loc[fn_mask, ["ID", "Diagnoza_reale", prediction_column]].copy()
+            fn = errors.loc[fn_mask, ["ID", "Diagnoza_reale", prediction_column]].rename(
+                columns={prediction_column: "Parashikimi"}
+            )
             fn.insert(2, "Algoritmi", name)
             false_negative_frames.append(fn)
-
+          
     errors["Numri_algoritmeve_qe_gabuan"] = errors[error_columns].sum(axis=1)
     errors["Algoritmet_qe_gabuan"] = errors.apply(
         lambda row: ", ".join(
