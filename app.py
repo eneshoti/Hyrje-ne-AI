@@ -402,6 +402,12 @@ elif page == "Analiza e gabimeve":
         "Në kontekst mjekësor, False Negative është gabim me rëndësi të veçantë. "
         "Rezultatet këtu janë vetëm për studim akademik."
     )
+    st.info(
+        "Disa raste malinje janë të vështira për shumicën e modeleve. "
+        "Mostrat 859983 dhe 90291 u klasifikuan gabimisht si beninje nga katër modele "
+        "(KNN, Naive Bayes, Decision Tree dhe Random Forest). Kjo sugjeron se vështirësia "
+        "nuk varet vetëm nga algoritmi, por edhe nga veçoritë e këtyre mostrave."
+    )
     for model_name, filename in [
         ("KNN", "knn.png"),
         ("OneR", "oner.png"),
