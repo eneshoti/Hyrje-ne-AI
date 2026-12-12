@@ -231,7 +231,7 @@ def train_one_r(X_train, X_test, y_train, y_test, n_bins=5):
             f"Intervali [{edges[bin_number]:.4f}, {edges[bin_number + 1]:.4f}] "
             f"-> {predicted_class}"
         )
-    print(f"Vlera jashte intervaleve te mesuara -> {default_class} (klasa shumice ne Train)")
+    print("Vlerat jashte kufijve i caktohen intervalit te pare ose te fundit")
 
     print("\nConfusion Matrix (renditja B, M):")
     print(main_matrix)
