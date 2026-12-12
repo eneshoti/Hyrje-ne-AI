@@ -117,7 +117,9 @@ Aplikacioni Streamlit hapet me `streamlit run app.py`. Dashboard-i ka seksione p
 
 Seksioni **Mëso dhe kupto** shpjegon dallimin mes tumoreve beninje dhe malinje, pesë algoritmet e projektit dhe të 30 karakteristikat numerike. Çdo karakteristikë shpjegohet sipas kuptimit të saj bazë dhe formës Mean, SE ose Worst. Grafikët ekzistues të analizës dhe krahasimit shoqërohen me udhëzime për interpretim; nuk shtohen grafikë të panevojshëm.
 
-Në **Laboratorin e testimit**, përdoruesi zgjedh një ID nga Test Set ose zgjedh një mostër rastësisht. Të 30 karakteristikat plotësohen automatikisht nga dataset-i dhe pesë modelet japin parashikimet e tyre. Pas testimit shfaqet edhe etiketa reale e mostrës dhe nëse secili model e klasifikoi saktë. Mostrat merren nga i njëjti Test Set i ndarë me `stratify=y` dhe `random_state=42`; nuk përdoren mostra të Train Set për këtë demonstrim.
+Në **Laboratorin e testimit** ka dy mënyra. Në mënyrën **Mostër nga dataset-i**, përdoruesi zgjedh një ID nga Test Set ose një mostër rastësisht; të 30 karakteristikat plotësohen automatikisht dhe pesë modelet japin parashikimet e tyre. Pas testimit shfaqet etiketa reale dhe nëse secili model e klasifikoi saktë. Mostrat merren nga ndarja me `stratify=y` dhe `random_state=42`.
+
+Në mënyrën **Rast i ri – fut vlerat manualisht**, përdoruesi mund të plotësojë vetë të 30 karakteristikat numerike. Formulari kontrollon që të gjitha vlerat të jenë numerike, të fundme dhe jo-negative, pastaj ekzekuton të njëjtat pesë modele. Për rastin e ri shfaqen vetëm parashikimet; nuk raportohet saktësi, sepse nuk ka etiketë reale të konfirmuar. Vlerat duhet të jenë matje të nxjerra me të njëjtën metodologji FNA si dataset-i, jo vlera të hamendësuara.
 
 Këto 30 karakteristika janë matje të bërthamave qelizore të nxjerra nga imazhe FNA; nuk janë të dhëna rutinë si mosha apo simptomat. Aplikacioni nuk mbledh emra ose identifikues dhe nuk ruan vlerat e mostrës në databazë. Ai është demonstrim akademik, jo mjet klinik ose diagnostikues.
 
