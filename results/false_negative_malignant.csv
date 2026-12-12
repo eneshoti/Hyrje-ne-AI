@@ -1,26 +1,26 @@
-﻿ID,Diagnoza_reale,Algoritmi,KNN_parashikimi,OneR_parashikimi,Naive_Bayes_parashikimi,Decision_Tree_parashikimi,Random_Forest_parashikimi
-862548,M,KNN,B,,,,
-859983,M,KNN,B,,,,
-90291,M,KNN,B,,,,
-8911670,M,KNN,B,,,,
-895633,M,KNN,B,,,,
-879523,M,KNN,B,,,,
-862717,M,OneR,,B,,,
-879523,M,OneR,,B,,,
-862548,M,Naive Bayes,,,B,,
-855138,M,Naive Bayes,,,B,,
-859983,M,Naive Bayes,,,B,,
-86135501,M,Naive Bayes,,,B,,
-862717,M,Naive Bayes,,,B,,
-90291,M,Naive Bayes,,,B,,
-879523,M,Naive Bayes,,,B,,
-859983,M,Decision Tree,,,,B,
-86135501,M,Decision Tree,,,,B,
-862717,M,Decision Tree,,,,B,
-8511133,M,Decision Tree,,,,B,
-90291,M,Decision Tree,,,,B,
-843786,M,Decision Tree,,,,B,
-84358402,M,Decision Tree,,,,B,
-859983,M,Random Forest,,,,,B
-86135501,M,Random Forest,,,,,B
-90291,M,Random Forest,,,,,B
+﻿ID,Diagnoza_reale,Algoritmi,Parashikimi
+862548,M,KNN,B
+859983,M,KNN,B
+90291,M,KNN,B
+8911670,M,KNN,B
+895633,M,KNN,B
+879523,M,KNN,B
+862717,M,OneR,B
+879523,M,OneR,B
+862548,M,Naive Bayes,B
+855138,M,Naive Bayes,B
+859983,M,Naive Bayes,B
+86135501,M,Naive Bayes,B
+862717,M,Naive Bayes,B
+90291,M,Naive Bayes,B
+879523,M,Naive Bayes,B
+859983,M,Decision Tree,B
+86135501,M,Decision Tree,B
+862717,M,Decision Tree,B
+8511133,M,Decision Tree,B
+90291,M,Decision Tree,B
+843786,M,Decision Tree,B
+84358402,M,Decision Tree,B
+859983,M,Random Forest,B
+86135501,M,Random Forest,B
+90291,M,Random Forest,B
