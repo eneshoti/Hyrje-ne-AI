@@ -233,58 +233,158 @@ elif page == "Krahaso modelet":
 
 elif page == "Laboratori i testimit":
     st.header("Laboratori i testimit")
-    st.write(
-        "Nuk ke nevojë të plotësosh 30 fusha. Zgjidh një mostër nga Test Set; "
-        "vlerat merren automatikisht nga dataset-i."
+    test_mode = st.radio(
+        "Zgjidh mënyrën e testimit",
+        ["Mostër nga dataset-i", "Rast i ri – fut vlerat manualisht"],
+        horizontal=True,
+        key="lab_test_mode",
     )
-    ids = test_rows["ID"].astype(str).tolist()
-    if "selected_test_id" not in st.session_state or st.session_state["selected_test_id"] not in ids:
-        st.session_state["selected_test_id"] = ids[0]
 
-    if st.button("Zgjidh një mostër rastësisht"):
-        st.session_state["selected_test_id"] = random.choice(ids)
-
-    selected_id = st.selectbox(
-        "Zgjidh ID-në e mostrës së Test Set",
-        ids,
-        key="selected_test_id",
-    )
-    position = ids.index(selected_id)
-    sample_values = test_features.iloc[[position]]
-
-    st.caption(
-        "Mostrat vijnë nga ndarja e veçantë Test Set. Etiketa reale nuk shfaqet "
-        "derisa të ekzekutosh testimin."
-    )
-    with st.expander("Shfaq 30 karakteristikat e kësaj mostre", expanded=True):
-        feature_table = pd.DataFrame({
-            "Karakteristika": FEATURES,
-            "Vlera": [float(sample_values.iloc[0][name]) for name in FEATURES],
-        })
-        st.dataframe(feature_table, use_container_width=True, hide_index=True)
-
-    if st.button("Testo me të pesë algoritmet", type="primary"):
-        predictions = predict_sample(models, one_r_feature, sample_values)
-        true_label = str(test_labels.iloc[position])
-        st.subheader(f"Rezultatet për mostrën {selected_id}")
-        st.metric(
-            "Etiketa reale në dataset",
-            "Beninj (B)" if true_label == "B" else "Malinj (M)",
+    if test_mode == "Mostër nga dataset-i":
+        st.write(
+            "Zgjidh një mostër nga Test Set; të 30 karakteristikat merren "
+            "automatikisht nga dataset-i."
         )
-        result_rows = []
-        for model_name, predicted in predictions.items():
-            result_rows.append({
-                "Algoritmi": model_name,
-                "Parashikimi": "Beninj (B)" if predicted == "B" else "Malinj (M)",
-                "Rezultati": "Saktë" if predicted == true_label else "Gabim",
-            })
-        st.dataframe(pd.DataFrame(result_rows), use_container_width=True, hide_index=True)
-        correct = sum(row["Rezultati"] == "Saktë" for row in result_rows)
-        st.metric("Modele që klasifikuan saktë", f"{correct}/5")
+        ids = test_rows["ID"].astype(str).tolist()
+        if "selected_test_id" not in st.session_state or st.session_state["selected_test_id"] not in ids:
+            st.session_state["selected_test_id"] = ids[0]
+
+        if st.button("Zgjidh një mostër rastësisht"):
+            st.session_state["selected_test_id"] = random.choice(ids)
+
+        selected_id = st.selectbox(
+            "Zgjidh ID-në e mostrës së Test Set",
+            ids,
+            key="selected_test_id",
+        )
+        position = ids.index(selected_id)
+        sample_values = test_features.iloc[[position]]
+
         st.caption(
-            "Kjo mostër nuk është përdorur për trajnim. Demonstrimi është edukativ "
-            "dhe nuk përbën diagnozë mjekësore."
+            "Mostrat vijnë nga ndarja e veçantë Test Set. Etiketa reale nuk shfaqet "
+            "derisa të ekzekutosh testimin."
         )
+        with st.expander("Shfaq 30 karakteristikat e kësaj mostre", expanded=True):
+            feature_table = pd.DataFrame({
+                "Karakteristika": FEATURES,
+                "Vlera": [float(sample_values.iloc[0][name]) for name in FEATURES],
+            })
+            st.dataframe(feature_table, use_container_width=True, hide_index=True)
+
+        if st.button("Testo me të pesë algoritmet", type="primary"):
+            predictions = predict_sample(models, one_r_feature, sample_values)
+            true_label = str(test_labels.iloc[position])
+            st.subheader(f"Rezultatet për mostrën {selected_id}")
+            st.metric(
+                "Etiketa reale në dataset",
+                "Beninj (B)" if true_label == "B" else "Malinj (M)",
+            )
+            result_rows = []
+            for model_name, predicted in predictions.items():
+                result_rows.append({
+                    "Algoritmi": model_name,
+                    "Parashikimi": "Beninj (B)" if predicted == "B" else "Malinj (M)",
+                    "Rezultati": "Saktë" if predicted == true_label else "Gabim",
+                })
+            st.dataframe(pd.DataFrame(result_rows), use_container_width=True, hide_index=True)
+            correct = sum(row["Rezultati"] == "Saktë" for row in result_rows)
+            st.metric("Modele që klasifikuan saktë", f"{correct}/5")
+            st.caption(
+                "Kjo mostër nuk është përdorur për trajnim. Demonstrimi është edukativ "
+                "dhe nuk përbën diagnozë mjekësore."
+            )
+
+    else:
+        st.write(
+            "Fut vlerat numerike të një rasti të ri. Të gjitha 30 karakteristikat "
+            "duhet të jenë të plotësuara; rasti nuk krahasohet me etiketat e dataset-it."
+        )
+        st.info(
+            "Përdor matje të nxjerra me të njëjtën metodologji si dataset-i "
+            "Wisconsin (matje të bërthamave qelizore nga imazhe FNA). Mos vendos "
+            "vlera të hamendësuara ose matje nga metoda të tjera."
+        )
+
+        if st.button("Pastro të gjitha vlerat", key="clear_manual_values"):
+            for feature in FEATURES:
+                st.session_state.pop(f"manual_{feature}", None)
+            st.session_state.pop("manual_prediction_result", None)
+
+        with st.form("manual_prediction_form"):
+            st.subheader("30 karakteristikat numerike")
+            input_columns = st.columns(3)
+            manual_values = {}
+            for index, feature in enumerate(FEATURES):
+                details = describe_feature(feature)
+                with input_columns[index % 3]:
+                    manual_values[feature] = st.number_input(
+                        label=feature,
+                        min_value=0.0,
+                        value=None,
+                        step=0.0001,
+                        format="%.6f",
+                        key=f"manual_{feature}",
+                        help=f"{details['base']} {details['variant']}",
+                    )
+            submitted = st.form_submit_button(
+                "Testo rastin me të pesë algoritmet",
+                type="primary",
+                use_container_width=True,
+            )
+
+        if submitted:
+            try:
+                manual_sample = build_feature_frame(manual_values, FEATURES)
+                manual_predictions = predict_sample(
+                    models, one_r_feature, manual_sample
+                )
+                st.session_state["manual_prediction_result"] = {
+                    "values": manual_values,
+                    "predictions": manual_predictions,
+                }
+            except (TypeError, ValueError) as exc:
+                st.session_state.pop("manual_prediction_result", None)
+                st.error(
+                    "Nuk mund të kryhet testimi. Plotëso të 30 fushat me vlera "
+                    f"numerike jo-negative. Detajet: {exc}"
+                )
+
+        manual_result = st.session_state.get("manual_prediction_result")
+        if manual_result:
+            st.divider()
+            st.subheader("Rezultatet për rastin e ri")
+            result_rows = [
+                {
+                    "Algoritmi": model_name,
+                    "Parashikimi": "Beninj (B)" if predicted == "B" else "Malinj (M)",
+                }
+                for model_name, predicted in manual_result["predictions"].items()
+            ]
+            st.dataframe(
+                pd.DataFrame(result_rows),
+                use_container_width=True,
+                hide_index=True,
+            )
+            malignant_votes = sum(
+                value == "M" for value in manual_result["predictions"].values()
+            )
+            st.metric("Modele që parashikuan malinj (M)", f"{malignant_votes}/5")
+            with st.expander("Kontrollo vlerat e futura"):
+                st.dataframe(
+                    pd.DataFrame({
+                        "Karakteristika": FEATURES,
+                        "Vlera": [
+                            manual_result["values"][name] for name in FEATURES
+                        ],
+                    }),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            st.warning(
+                "Rasti i ri nuk ka etiketë reale të konfirmuar. Prandaj nuk mund "
+                "të llogaritet nëse parashikimi është i saktë. Ky rezultat është "
+                "vetëm demonstrim akademik, jo diagnozë mjekësore."
+            )
 
 elif page == "Analiza e gabimeve":
     st.header("Analiza e gabimeve")
