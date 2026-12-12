@@ -13,8 +13,8 @@
   "test_size": 0.2,
   "random_state": 42,
   "cross_validation": "StratifiedKFold, 5 folds, shuffle=True, random_state=42",
-  "python_version": "3.14.3",
-  "numpy_version": "2.5.5",
-  "pandas_version": "3.1.2",
-  "scikit_learn_version": "1.10.0"
+  "python_version": "3.14.0",
+  "numpy_version": "2.5.4",
+  "pandas_version": "3.1.0",
+  "scikit_learn_version": "1.9.1"
 }

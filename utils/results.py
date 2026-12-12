@@ -110,7 +110,7 @@ def save_results(
     false_negatives = (
         pd.concat(false_negative_frames, ignore_index=True)
         if false_negative_frames
-        else pd.DataFrame(columns=["ID", "Diagnoza_reale", "Algoritmi", "parashikimi"])
+        else pd.DataFrame(columns=["ID", "Diagnoza_reale", "Algoritmi", "Parashikimi"])
     )
     false_negatives.to_csv(
         output_dir / "false_negative_malignant.csv",
