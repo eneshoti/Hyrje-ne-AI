@@ -12,6 +12,7 @@ from sklearn.metrics import (
 )
 
 
+
 def train_decision_tree(X_train, X_test, y_train, y_test):
     """Zgjedh konfigurimin me F1-macro ne CV dhe vlereson vetem nje here ne Test."""
 
